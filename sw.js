@@ -1,10 +1,10 @@
 // Offline support. The page and the app code are fetched network-first, bypassing the browser's HTTP cache
 // (GitHub Pages lets it keep a page for 10 minutes), so a new version arrives at once; libraries and the catalogue
 // are cache-first. A new cache name per release replaces everything.
-const CACHE = "tarqovu-v15";
+const CACHE = "tarqovu-v16";
 const SDK = /^https:\/\/www\.gstatic\.com\/firebasejs\/10\.14\.1\//;
 const LIBS = /^((zxing|jspdf|html2canvas|exceljs)\.min\.js|catalog\.js)$/;
-const PRE = ["./", "sections.js", "zxing.min.js", "jspdf.min.js", "html2canvas.min.js", "catalog.js", "exceljs.min.js"];
+const PRE = ["./", "sections.js", "groups.js", "zxing.min.js", "jspdf.min.js", "html2canvas.min.js", "catalog.js", "exceljs.min.js"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all([
     ...PRE.map(f => fetch(new Request(f, {cache: "reload"})).then(res => res.ok && c.put(f, res)).catch(() => {})),
@@ -22,6 +22,6 @@ self.addEventListener("fetch", e => {
   const root = new URL("./", self.registration.scope).pathname, rel = u.pathname.slice(root.length); // only the checklist, not sub-pages like futbol/
   if (!u.pathname.startsWith(root)) return;
   if (LIBS.test(rel)) { e.respondWith(cacheFirst(r)); return; }
-  if (rel === "sections.js") { e.respondWith(networkFirst(u.href, "sections.js")); return; }
+  if (rel === "sections.js" || rel === "groups.js") { e.respondWith(networkFirst(u.href, rel)); return; }
   if (rel === "" || rel === "index.html") e.respondWith(networkFirst(u.href, "./"));
 });

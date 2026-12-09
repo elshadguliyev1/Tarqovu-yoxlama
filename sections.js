@@ -82,7 +82,7 @@ $("mainNav").onclick = e => { const b = e.target.closest("button[data-s]"); if (
 // 2) RESTORAN TƏHVİLİ
 // =====================================================================================
 const T = makeStore("tehvil", "tarqovu-tehvil", () => { if (section === "tehvil") renderTehvil(); });
-let tview = { st: "all", sec: "all", q: "" };
+let tview = { st: "all", sec: "all", q: "", mode: "doc" };
 const received = it => { const s = status(it.k); return s === "none" ? 0 : gotCount(it); }; // what Franke actually delivered
 function tStatus(it) {
   const r = T.data[it.k]; if (!r || r.n == null) return "none";
@@ -94,7 +94,7 @@ function tSet(it, p) { askName(); T.patch(it.k, Object.assign({}, p, { by: me ||
 function tMatches(it) {
   if (tview.sec !== "all" && it.sec !== tview.sec) return false;
   if (tview.st !== "all" && tStatus(it) !== tview.st) return false;
-  if (tview.q) { const h = (it.az + " " + it.en + " " + it.part + " " + (SEC_AZ[it.sec] || "")).toLowerCase(); if (!tview.q.toLowerCase().split(/\s+/).every(w => h.includes(w))) return false; }
+  if (tview.q) { const h = (it.az + " " + it.en + " " + it.part + " " + (SEC_AZ[it.sec] || "") + " " + (INV[it.k] ? INV[it.k].inv + " " + INV[it.k].code : "") + " " + (GRP_OF[it.k] ? GRP_OF[it.k].g.t : "")).toLowerCase(); if (!tview.q.toLowerCase().split(/\s+/).every(w => h.includes(w))) return false; }
   return true;
 }
 function renderTehvil() {
@@ -108,6 +108,7 @@ function renderTehvil() {
       <div class="counts">${[["all", "Hamısı", eq.length, "var(--fg)"], ...Object.entries(T_ST).map(([k, [t, col]]) => [k, t, c[k], col])].map(([v, t, n, col]) => `<button class="chip" type="button" data-tst="${v}" aria-pressed="${tview.st === v}"><span class="dot" style="background:${col}"></span>${t} ${n}</button>`).join("")}</div></div>
     <div class="filters">
       <select id="tSec" aria-label="Bölmə"><option value="all">Bütün bölmələr</option>${[...new Set(eq.map(i => i.sec))].map(s => `<option value="${esc2(s)}" ${tview.sec === s ? "selected" : ""}>${esc2(SEC_AZ[s] || s)}</option>`).join("")}</select>
+      <div class="seg" id="tMode" role="group" aria-label="Görünüş"><button type="button" data-v="doc" aria-pressed="${tview.mode === "doc"}">📄 Bölməyə görə</button><button type="button" data-v="grp" aria-pressed="${tview.mode === "grp"}">🧩 Avadanlığa görə</button></div>
       <input type="search" id="tQ" placeholder="Axtar: ad, kod…" value="${esc2(tview.q)}" aria-label="Axtar">
       <div class="tools"><button class="tool primary" id="tScan" type="button">📷 Barkodla say</button><button class="tool primary" id="tXls" type="button">Excel-ə yüklə</button><button class="tool" id="tAct" type="button">📄 Təhvil aktı</button><button class="tool" id="tMeta" type="button">✏️ Tərəflər</button></div>
       <span class="saveinfo">${meta.from || meta.to ? `Təhvil verən: <b>${esc2(meta.from || "—")}</b> · Qəbul edən: <b>${esc2(meta.to || "—")}</b>` : "Tərəfləri yazmaq üçün “✏️ Tərəflər”"}</span>
@@ -115,6 +116,7 @@ function renderTehvil() {
   <div class="wrap" id="tList"></div>`;
   box.querySelectorAll("[data-tst]").forEach(b => b.onclick = () => { tview.st = tview.st === b.dataset.tst ? "all" : b.dataset.tst; renderTehvil(); });
   $("tSec").onchange = e => { tview.sec = e.target.value; tList(); };
+  $("tMode").onclick = e => { const b = e.target.closest("button"); if (!b) return; tview.mode = b.dataset.v; [...$("tMode").children].forEach(x => x.setAttribute("aria-pressed", x === b)); tList(); };
   let qt; $("tQ").oninput = e => { clearTimeout(qt); qt = setTimeout(() => { tview.q = e.target.value.trim(); tList(); }, 150); };
   $("tScan").onclick = () => scanStart();
   $("tXls").onclick = tehvilExcel; $("tAct").onclick = tehvilAct; $("tMeta").onclick = tehvilMeta;
@@ -123,6 +125,15 @@ function renderTehvil() {
 function tList() {
   const list = $("tList"); list.textContent = ""; const rows = equipment().filter(tMatches);
   if (!rows.length) { list.innerHTML = '<p class="empty">Bu filtrə uyğun sətir yoxdur.</p>'; return; }
+  if (tview.mode === "grp") {
+    for (const g of GRPS) {
+      const its = g.m.map(m => rows.find(r => r.k === m.k)).filter(Boolean); if (!its.length) continue;
+      const r = grpState(g, tStatus), h = document.createElement("div"); h.className = "grp-h"; h.id = "tgrp-" + g.id; h.dataset.c = r.c;
+      h.innerHTML = `<h3>${g.id}. ${esc2(g.t)}</h3><div class="gm"><span class="gc">${r.txt}</span><span>📍 ${esc2(g.where)}</span></div>`; list.append(h);
+      its.forEach(it => list.append(tRow(it)));
+    }
+    return;
+  }
   let lastSec = null;
   for (const it of rows) {
     if (it.sec !== lastSec) { lastSec = it.sec; const h = document.createElement("div"); h.className = "sec-h"; h.innerHTML = `<h3>${esc2(SEC_AZ[it.sec] || it.sec)}</h3>`; list.append(h); }
@@ -133,13 +144,17 @@ function tRow(it) {
   const r = T.data[it.k] || {}, st = tStatus(it), rec = received(it), n = r.n ?? null;
   const el = document.createElement("article"); el.className = "item"; el.dataset.k = it.k; el.dataset.s = st === "none" ? "" : st;
   el.innerHTML = `<div class="thumb ${IMG[it.k] ? "" : "none"}">${IMG[it.k] ? `<img src="${IMG[it.k]}" alt="" loading="lazy">` : "Şəkil yoxdur"}</div>
-    <div class="info"><p class="az"></p><p class="en"></p><div class="ids"><span>${it.src === "order" ? "Sifariş" : "Təklif"} · sətir <b>${it.line}</b></span><span>Kod <b>${esc2(it.part)}</b></span><span>Qəbulda: <b>${num(rec)} / ${num(it.qty)}</b></span>${r.at ? `<span class="who">👤 ${esc2(r.by || "")} · ${fmtAt(r.at)}</span>` : ""}</div></div>
+    <div class="info"><p class="az"></p><p class="en"></p><div class="ids"><span>${docLabel(it, "word")} · sətir <b>${it.line}</b></span><span>Kod <b>${esc2(it.part)}</b></span><span>Qəbulda: <b>${num(rec)} / ${num(it.qty)}</b></span>${r.at ? `<span class="who">👤 ${esc2(r.by || "")} · ${fmtAt(r.at)}</span>` : ""}</div></div>
     <div class="right"><div class="cnt2"><button class="tool" data-a="minus" type="button" ${!n ? "disabled" : ""}>−</button><span><b>${n ?? "—"}</b> / ${num(rec)}</span><button class="tool" data-a="plus" type="button">+1</button></div>
       <div class="st"><button type="button" data-a="full" aria-pressed="${st === "ok"}">✓ Tam</button><button type="button" data-a="dmg" data-v="dmg" aria-pressed="${st === "dmg"}">Zədəli</button></div>
       <span class="tstat" style="color:${T_ST[st][1]}">${T_ST[st][0]}${st === "miss" ? ` (${num(rec - n)} çatışmır)` : ""}</span></div>
     <div class="extra"></div>`;
   el.querySelector(".az").textContent = it.az; el.querySelector(".en").textContent = it.en;
   if (IMG[it.k]) el.querySelector(".thumb").onclick = () => openImg(it);
+  const gm = GRP_OF[it.k]; if (gm) { const b = document.createElement("button"); b.type = "button"; b.className = "grp" + (isMain(gm.m) ? " main" : "");
+    b.textContent = tview.mode === "grp" ? (isMain(gm.m) ? "⭐ " : "") + gm.m.role : (isMain(gm.m) ? "⭐ Əsas avadanlıq: " : "🔗 Aid olduğu: ") + gm.g.t;
+    b.onclick = () => { tview = Object.assign(tview, { mode: "grp", st: "all", sec: "all", q: "" }); renderTehvil(); const h = $("tgrp-" + gm.g.id); if (h) { h.scrollIntoView({ block: "start" }); h.classList.add("flash"); setTimeout(() => h.classList.remove("flash"), 1800); } };
+    el.querySelector(".ids").append(b); }
   let gone = false; // replacing the row blurs its fields, which can fire another change: draw once
   const redraw = () => { if (gone || !el.isConnected) return; gone = true; el.replaceWith(tRow(it)); };
   el.querySelector('[data-a="minus"]').onclick = () => { tSet(it, { n: Math.max(0, (n || 0) - 1) }); redraw(); renderTehvilStats(); };
@@ -162,18 +177,21 @@ async function tehvilMeta() {
 }
 function tehvilRows() {
   return equipment().map(it => { const r = T.data[it.k] || {}, st = tStatus(it), rec = received(it);
-    return { "Sənəd": it.src === "order" ? "Sifariş 9152632" : "Təklif 9150395", "Bölmə": SEC_AZ[it.sec] || it.sec, "Sətir": it.line, "Kod": it.part, "Ad (AZ)": it.az, "Ad (EN)": it.en,
-      "Sifariş sayı": it.qty, "Qəbulda gəlib": rec, "Təhvildə sayılıb": r.n ?? "", "Fərq": r.n == null ? "" : r.n - rec, "Status": T_ST[st][0], "Qeyd": r.note || "", "Sayan": r.by || "", "Vaxt": r.at ? fmtAt(r.at) : "" }; });
+    return { "Sənəd": docLabel(it), "Bölmə": SEC_AZ[it.sec] || it.sec, "Sətir": it.line, "Kod": it.part, "Ad (AZ)": it.az, "Ad (EN)": it.en,
+      "Sifariş sayı": it.qty, "Qəbulda gəlib": rec, "Təhvildə sayılıb": r.n ?? "", "Fərq": r.n == null ? "" : r.n - rec, "Status": T_ST[st][0], "Qeyd": r.note || "", "Sayan": r.by || "", "Vaxt": r.at ? fmtAt(r.at) : "", "Avadanlıq qrupu": GRP_OF[it.k] ? GRP_OF[it.k].g.id + ". " + GRP_OF[it.k].g.t : "", "Rol": GRP_OF[it.k]?.m.role || "" }; });
 }
 function tehvilExcel() {
   if (!window.XLSX) return toast("Excel modulu yüklənmədi");
-  const rows = tehvilRows(), wb = XLSX.utils.book_new(), cols = [16, 22, 7, 14, 42, 36, 9, 9, 10, 7, 12, 40, 16, 13].map(w => ({ wch: w }));
+  const rows = tehvilRows(), wb = XLSX.utils.book_new(), cols = [16, 22, 7, 14, 42, 36, 9, 9, 10, 7, 12, 40, 16, 13, 40, 18].map(w => ({ wch: w }));
   const add = (name, list) => { if (!list.length) return; const ws = XLSX.utils.json_to_sheet(list); ws["!cols"] = cols; ws["!autofilter"] = { ref: ws["!ref"] }; XLSX.utils.book_append_sheet(wb, ws, name); };
   const m = T.data._meta || {};
   const sum = XLSX.utils.aoa_to_sheet([["Restoranın təhvil sayımı"], ["Popeyes, Tarqovu filialı, Nizami küç. 62A"], ["Tarix", today()], ["Təhvil verən", m.from || ""], ["Qəbul edən", m.to || ""], [],
     ["Göstərici", "Say"], ["Avadanlıq sətri", rows.length], ...Object.entries(T_ST).map(([k, [t]]) => [t, rows.filter(r => r.Status === t).length])]);
   sum["!cols"] = [{ wch: 26 }, { wch: 40 }]; XLSX.utils.book_append_sheet(wb, sum, "Xülasə");
-  add("Bütün sətirlər", rows); add("Problemlər", rows.filter(r => r.Status === "Çatışmır" || r.Status === "Zədəli")); add("Sayılmayanlar", rows.filter(r => r.Status === "Sayılmayıb"));
+  add("Bütün sətirlər", rows);
+  const kom = GRPS.map(g => { const r = grpState(g, tStatus); return { "№": g.id, "Avadanlıq qrupu": g.t, "Yer": g.where, "Hissə sayı": r.n, "Tam": r.ok, "Problemli": r.bad, "Sayılmayıb": r.none, "Vəziyyət": r.txt.replace(/^\S+ /, ""),
+    "Çatışmayan / problemli hissələr": g.m.map(m => equipment().find(d => d.k === m.k)).filter(it => it && tStatus(it) !== "ok").map(it => it.az).join("; ") }; });
+  { const ks = XLSX.utils.json_to_sheet(kom); ks["!cols"] = [5, 46, 26, 10, 7, 10, 11, 34, 90].map(w => ({ wch: w })); XLSX.utils.book_append_sheet(wb, ks, "Komplektlər"); } add("Problemlər", rows.filter(r => r.Status === "Çatışmır" || r.Status === "Zədəli")); add("Sayılmayanlar", rows.filter(r => r.Status === "Sayılmayıb"));
   const buf = XLSX.write(wb, { bookType: "xlsx", type: "array" });
   deliverFile(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "Tarqovu_restoran_tehvili_" + new Date().toISOString().slice(0, 10) + ".xlsx");
 }
@@ -189,14 +207,17 @@ async function tehvilAct() {
     <tr><th>Təhvil verən</th><td>${esc2(m.from || "—")}</td></tr><tr><th>Qəbul edən</th><td>${esc2(m.to || "—")}</td></tr><tr><th>Sayımı aparan</th><td>${esc2([...new Set(eq.map(it => (T.data[it.k] || {}).by).filter(Boolean))].join(", ") || me)}</td></tr></table>` });
   B.push({ html: `<h2>1. Yekun</h2><table class="a-sum"><tr><th>Avadanlıq sətri</th><th>Tam</th><th>Çatışmır</th><th>Zədəli</th><th>Sayılmayıb</th></tr><tr><td>${eq.length}</td><td>${c.ok}</td><td>${c.miss}</td><td>${c.dmg}</td><td>${c.none}</td></tr></table>` });
   if (prob.length) B.push({ h2: "2. Çatışmayan və zədəli avadanlıq", cols: [5, 13, 11, 33, 9, 9, 9, 11], head: "<th>№</th><th>Sətir</th><th>Kod</th><th>Ad</th><th>Qəbulda</th><th>Sayılıb</th><th>Status</th><th>Qeyd</th>",
-    rows: prob.map((it, i) => { const r = T.data[it.k] || {}; return `<tr><td>${i + 1}</td><td>${it.src === "order" ? "Sif." : "Təkl."} ${it.line}</td><td>${esc2(it.part)}</td><td>${esc2(it.az)}</td><td>${num(received(it))}</td><td>${r.n ?? "—"}</td><td><b>${T_ST[tStatus(it)][0]}</b></td><td>${esc2(r.note || "")}</td></tr>`; }) });
+    rows: prob.map((it, i) => { const r = T.data[it.k] || {}; return `<tr><td>${i + 1}</td><td>${docLabel(it, "tiny")} ${it.line}</td><td>${esc2(it.part)}</td><td>${esc2(it.az)}</td><td>${num(received(it))}</td><td>${r.n ?? "—"}</td><td><b>${T_ST[tStatus(it)][0]}</b></td><td>${esc2(r.note || "")}</td></tr>`; }) });
   else B.push({ html: "<h2>2. Çatışmayan və zədəli avadanlıq</h2><p>Qeyd olunmayıb.</p>" });
+  const kg = GRPS.map(g => [g, grpState(g, tStatus)]).filter(([, r]) => r.n);
+  B.push({ h2: "3. Avadanlıq komplektlərinin vəziyyəti", small: true, cols: [5, 50, 9, 9, 27], head: "<th>№</th><th>Avadanlıq (əsas avadanlıq və ona aid hissələr)</th><th>Hissə</th><th>Tam</th><th>Vəziyyət</th>",
+    rows: kg.map(([g, r]) => `<tr><td>${g.id}</td><td>${esc2(g.t)}</td><td>${r.n}</td><td>${r.ok}</td><td>${r.c === "full" ? "<b>Tam komplekt</b>" : r.txt.replace(/^\S+ /, "")}</td></tr>`) });
   B.push({ html: `<h2>İmzalar</h2><p>Yuxarıda göstərilən avadanlıq restoranda sayılmış, qeyd olunan çatışmazlıq və zədələrlə təhvil verilmiş və qəbul edilmişdir.</p><div class="a-sign">
     <div><b>Təhvil verdi</b><p>${esc2(m.from || "Ad, soyad: ____________________")}</p><p>İmza: __________  Tarix: __________</p></div>
     <div><b>Qəbul etdi</b> (restoran)<p>${esc2(m.to || "Ad, soyad: ____________________")}</p><p>İmza: __________  Tarix: __________</p></div></div>` });
   B.push({ brk: true });
   B.push({ h2: "Əlavə: bütün avadanlıq", small: true, cols: [12, 11, 43, 8, 8, 8, 10], head: "<th>Sətir</th><th>Kod</th><th>Ad</th><th>Sifariş</th><th>Qəbulda</th><th>Sayılıb</th><th>Status</th>",
-    rows: eq.map(it => { const r = T.data[it.k] || {}; return `<tr><td>${it.src === "order" ? "Sif." : "Təkl."} ${it.line}</td><td>${esc2(it.part)}</td><td>${esc2(it.az)}</td><td>${num(it.qty)}</td><td>${num(received(it))}</td><td>${r.n ?? "—"}</td><td>${T_ST[tStatus(it)][0]}</td></tr>`; }) });
+    rows: eq.map(it => { const r = T.data[it.k] || {}; return `<tr><td>${docLabel(it, "tiny")} ${it.line}</td><td>${esc2(it.part)}</td><td>${esc2(it.az)}</td><td>${num(it.qty)}</td><td>${num(received(it))}</td><td>${r.n ?? "—"}</td><td>${T_ST[tStatus(it)][0]}</td></tr>`; }) });
   paginate(B, no); await Promise.all([...$("actSrc").querySelectorAll("img")].map(i => i.decode().catch(() => {})));
   showActView("Restoranın təhvil-təslim aktı");
 }
@@ -485,3 +506,29 @@ function rotaExcel() {
 }
 
 showSection(section);
+
+// =====================================================================================
+// DİQQƏT: Franke qaimələrinin təhlilindən çıxan açıq məsələlər (groups.js → ISSUES), ortaq sənəd yoxlama/diqqet
+// =====================================================================================
+const DQ = makeStore("diqqet", "tarqovu-diqqet", () => renderIssues());
+const DQ_ST = { open: "🟠 Açıq", sent: "✉️ Franke-yə yazılıb", done: "✅ Həll olundu" };
+let dqOpen = (() => { try { return localStorage.getItem("tarqovu-diqqet-open") === "1"; } catch (e) { return false; } })();
+function renderIssues() {
+  const box = $("issuesBox"), L = (window.ISSUES || []).filter(x => x.todo); if (!box || !L.length) return;
+  if (box.contains(document.activeElement) && document.activeElement.tagName === "TEXTAREA") return; // do not disturb typing
+  const st = x => (DQ.data[x.id] || {}).s || "open", nOpen = L.filter(x => st(x) !== "done").length;
+  box.innerHTML = `<details class="issues" ${dqOpen ? "open" : ""}><summary>⚠️ Diqqət: Franke qaimələri üzrə ${L.length} məsələ · ${nOpen ? nOpen + " həll olunmayıb" : "hamısı həll olunub"}</summary><div class="iss-l"></div></details>`;
+  const det = box.firstChild; det.ontoggle = () => { dqOpen = det.open; try { localStorage.setItem("tarqovu-diqqet-open", dqOpen ? "1" : "0"); } catch (e) {} };
+  for (const x of L) {
+    const r = DQ.data[x.id] || {}, el = document.createElement("div"); el.className = "issue"; el.dataset.s = st(x);
+    el.innerHTML = `<h4></h4><p class="b"></p><p class="todo"></p><div class="row"><select aria-label="Vəziyyət">${Object.entries(DQ_ST).map(([k, t]) => `<option value="${k}" ${st(x) === k ? "selected" : ""}>${t}</option>`).join("")}</select><textarea rows="1" placeholder="Qeyd: Franke nə cavab verdi, nə edildi…"></textarea></div>${r.at ? `<span class="w">👤 ${esc2(r.by || "")} · ${fmtAt(r.at)}</span>` : ""}`;
+    el.querySelector("h4").textContent = x.t; el.querySelector(".b").textContent = x.body; el.querySelector(".todo").textContent = "Nə etməli: " + x.todo;
+    const ta = el.querySelector("textarea"); ta.value = r.n || "";
+    const save = p => { askName(); DQ.patch(x.id, Object.assign({}, p, { by: me || null, at: Date.now() })); };
+    el.querySelector("select").onchange = e => { save({ s: e.target.value === "open" ? null : e.target.value }); renderIssues(); };
+    ta.onchange = () => { save({ n: ta.value.trim() || null }); setTimeout(renderIssues, 0); };
+    det.querySelector(".iss-l").append(el);
+  }
+  const lg = (window.ISSUES || []).find(x => !x.todo); if (lg) { const p = document.createElement("p"); p.className = "issue-lg"; p.textContent = lg.t + ": " + lg.body; det.querySelector(".iss-l").append(p); }
+}
+renderIssues();
