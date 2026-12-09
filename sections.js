@@ -8,6 +8,7 @@
 "use strict";
 
 // ---------- a small shared store: one Firestore document, a local copy, unsent changes kept until confirmed ----------
+const docId_ = n => docId(n); // per restaurant (index.html)
 function makeStore(docId, lsKey, onChange) {
   const S = { data: {}, unsent: new Set(), remote: null };
   try { S.data = JSON.parse(localStorage.getItem(lsKey) || "{}") || {}; S.unsent = new Set(JSON.parse(localStorage.getItem(lsKey + "-unsent") || "[]")); } catch (e) {}
@@ -24,7 +25,7 @@ function makeStore(docId, lsKey, onChange) {
   };
   const connect = () => {
     const F = window.FS; if (!F || S.remote) return;
-    const ref = F.fs.doc(F.db, "yoxlama", docId);
+    const ref = F.fs.doc(F.db, "yoxlama", docId_(docId));
     S.remote = (k, v) => F.fs.setDoc(ref, { items: { [k]: v === null ? F.fs.deleteField() : v }, updatedAt: F.fs.serverTimestamp() }, { merge: true });
     [...S.unsent].forEach(send);
     F.fs.onSnapshot(ref, snap => {
@@ -58,30 +59,35 @@ function formDialog(title, fields) {
 }
 
 // ---------- section switch ----------
-const SECTIONS = { qebul: "📦 Franke qəbul", tehvil: "🏪 Restoran təhvili", sifaris: "🧾 Sifariş", novbe: "🗓️ Növbə" };
+const SECTIONS = { qebul: "📦 Qəbul", tehvil: "🏪 Restoran təhvili", sifaris: "🧾 Sifariş", novbe: "🗓️ Növbə", admin: "⚙️ İdarə" };
 let section = (() => { try { return localStorage.getItem("tarqovu-section") || "qebul"; } catch (e) { return "qebul"; } })();
 function showSection(s) {
-  section = SECTIONS[s] ? s : "qebul"; document.body.dataset.view = section;
+  section = SECTIONS[s] && (s !== "admin" || window.ACCT?.admin) ? s : "qebul"; document.body.dataset.view = section;
   try { localStorage.setItem("tarqovu-section", section); } catch (e) {}
   [...$("mainNav").children].forEach(b => b.setAttribute("aria-pressed", b.dataset.s === section));
-  $("pageTitle").textContent = { qebul: "Franke avadanlığının qəbulu", tehvil: "Restoranın təhvil sayımı", sifaris: "Sifariş", novbe: "Gecə növbəsi cədvəli" }[section];
+  $("pageTitle").textContent = { admin: "İdarəetmə", qebul: REST.sup ? REST.sup + " avadanlığının qəbulu" : "Avadanlığın qəbulu", tehvil: "Restoranın təhvil sayımı", sifaris: "Sifariş", novbe: "Gecə növbəsi cədvəli" }[section];
   $("pageSub").innerHTML = {
-    qebul: "Franke layihəsi 693107. <b>Sifariş 9152632</b> və <b>Təklif 9150395</b>. Hər sətri yoxlayıb statusunu qeyd edin.",
-    tehvil: "Franke-dən qəbul edilmiş avadanlıq restorana təhvil verilərkən yerində sayılır. Say, vəziyyət və qeyd yazın, sonda təhvil-təslim aktı çıxarın.",
+    admin: "Restoranlar, istifadəçilər və malların siyahısı (Excel idxalı). Yalnız admin görür.",
+    qebul: LEGACY ? "Franke layihəsi 693107. <b>Sifariş 9152632</b> və <b>Təklif 9150395</b>. Hər sətri yoxlayıb statusunu qeyd edin."
+      : (supTxt() ? esc2(supTxt()) + ". " : "") + (Object.keys(SRC).length ? Object.values(SRC).map(d => "<b>" + esc2(d.t) + "</b>").join(", ") + ". Hər sətri yoxlayıb statusunu qeyd edin." : "Malların siyahısı hələ yüklənməyib."),
+    tehvil: (REST.sup ? REST.sup + "-dən" : "Təchizatçıdan") + " qəbul edilmiş avadanlıq restorana təhvil verilərkən yerində sayılır. Say, vəziyyət və qeyd yazın, sonda təhvil-təslim aktı çıxarın.",
     sifaris: "AzTürk kataloqundan və ya Franke siyahısından məhsul seçin, hər rəngdən neçə ədəd lazım olduğunu yazın, Excel və ya PDF kimi göndərin.",
     novbe: "İşçilərin adlarını yazın: həftəlik gecə növbəsi özü bölünür, hər gecəyə bir nəfər. İstənilən günü əl ilə dəyişmək olar."
   }[section];
   if (section === "tehvil") renderTehvil();
   if (section === "sifaris") renderOrder();
   if (section === "novbe") renderRota();
+  if (section === "admin") window.renderAdmin?.();
   scrollTo({ top: 0 });
 }
+// a new list arrived (restaurant added by the admin): redraw the open section and the header texts
+window.refreshSection = () => { const y = scrollY; showSection(section); scrollTo(0, y); };
 $("mainNav").onclick = e => { const b = e.target.closest("button[data-s]"); if (b) showSection(b.dataset.s); };
 
 // =====================================================================================
 // 2) RESTORAN TƏHVİLİ
 // =====================================================================================
-const T = makeStore("tehvil", "tarqovu-tehvil", () => { if (section === "tehvil") renderTehvil(); });
+const T = makeStore("tehvil", lsk("tehvil"), () => { if (section === "tehvil") renderTehvil(); });
 let tview = { st: "all", sec: "all", q: "", mode: "doc" };
 const received = it => { const s = status(it.k); return s === "none" ? 0 : gotCount(it); }; // what Franke actually delivered
 function tStatus(it) {
@@ -185,7 +191,7 @@ function tehvilExcel() {
   const rows = tehvilRows(), wb = XLSX.utils.book_new(), cols = [16, 22, 7, 14, 42, 36, 9, 9, 10, 7, 12, 40, 16, 13, 40, 18].map(w => ({ wch: w }));
   const add = (name, list) => { if (!list.length) return; const ws = XLSX.utils.json_to_sheet(list); ws["!cols"] = cols; ws["!autofilter"] = { ref: ws["!ref"] }; XLSX.utils.book_append_sheet(wb, ws, name); };
   const m = T.data._meta || {};
-  const sum = XLSX.utils.aoa_to_sheet([["Restoranın təhvil sayımı"], ["Popeyes, Tarqovu filialı, Nizami küç. 62A"], ["Tarix", today()], ["Təhvil verən", m.from || ""], ["Qəbul edən", m.to || ""], [],
+  const sum = XLSX.utils.aoa_to_sheet([["Restoranın təhvil sayımı"], [restFull()], ["Tarix", today()], ["Təhvil verən", m.from || ""], ["Qəbul edən", m.to || ""], [],
     ["Göstərici", "Say"], ["Avadanlıq sətri", rows.length], ...Object.entries(T_ST).map(([k, [t]]) => [t, rows.filter(r => r.Status === t).length])]);
   sum["!cols"] = [{ wch: 26 }, { wch: 40 }]; XLSX.utils.book_append_sheet(wb, sum, "Xülasə");
   add("Bütün sətirlər", rows);
@@ -193,17 +199,17 @@ function tehvilExcel() {
     "Çatışmayan / problemli hissələr": g.m.map(m => equipment().find(d => d.k === m.k)).filter(it => it && tStatus(it) !== "ok").map(it => it.az).join("; ") }; });
   { const ks = XLSX.utils.json_to_sheet(kom); ks["!cols"] = [5, 46, 26, 10, 7, 10, 11, 34, 90].map(w => ({ wch: w })); XLSX.utils.book_append_sheet(wb, ks, "Komplektlər"); } add("Problemlər", rows.filter(r => r.Status === "Çatışmır" || r.Status === "Zədəli")); add("Sayılmayanlar", rows.filter(r => r.Status === "Sayılmayıb"));
   const buf = XLSX.write(wb, { bookType: "xlsx", type: "array" });
-  deliverFile(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "Tarqovu_restoran_tehvili_" + new Date().toISOString().slice(0, 10) + ".xlsx");
+  deliverFile(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), REST.slug + "_restoran_tehvili_" + new Date().toISOString().slice(0, 10) + ".xlsx");
 }
 async function tehvilAct() {
   if (!me) { askName(true); return; }
   const eq = equipment(), m = T.data._meta || {}, c = { none: 0, ok: 0, miss: 0, dmg: 0 }; eq.forEach(it => c[tStatus(it)]++);
   const d = new Date(), p2 = n => String(n).padStart(2, "0"), no = "RT-" + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate());
-  actPdfName = "Tarqovu_restoran_tehvil_akti_" + d.toISOString().slice(0, 10) + ".pdf";
+  actPdfName = REST.slug + "_restoran_tehvil_akti_" + d.toISOString().slice(0, 10) + ".pdf";
   const prob = eq.filter(it => ["miss", "dmg"].includes(tStatus(it)));
   const B = [];
-  B.push({ html: `<div class="a-head"><div><div class="a-k">Popeyes · Tarqovu filialı</div><h1>Restoranın təhvil-təslim aktı</h1><div class="a-no">№ ${no}</div></div><div class="a-date">${today()}<br>${hhmm()}</div></div>
-    <table class="a-meta"><tr><th>Obyekt</th><td>Popeyes, Tarqovu filialı, Bakı, Nizami küç. 62A</td></tr><tr><th>Avadanlıq</th><td>Franke, layihə 693107 (sifariş 9152632, təklif 9150395)</td></tr>
+  B.push({ html: `<div class="a-head"><div><div class="a-k">${esc2(restShort())}</div><h1>Restoranın təhvil-təslim aktı</h1><div class="a-no">№ ${no}</div></div><div class="a-date">${today()}<br>${hhmm()}</div></div>
+    <table class="a-meta"><tr><th>Obyekt</th><td>${esc2(restFull())}</td></tr><tr><th>Avadanlıq</th><td>${esc2(LEGACY ? "Franke, layihə 693107 (sifariş 9152632, təklif 9150395)" : [supTxt(), Object.values(SRC).map(d => d.t).join(", ")].filter(Boolean).join(": "))}</td></tr>
     <tr><th>Təhvil verən</th><td>${esc2(m.from || "—")}</td></tr><tr><th>Qəbul edən</th><td>${esc2(m.to || "—")}</td></tr><tr><th>Sayımı aparan</th><td>${esc2([...new Set(eq.map(it => (T.data[it.k] || {}).by).filter(Boolean))].join(", ") || me)}</td></tr></table>` });
   B.push({ html: `<h2>1. Yekun</h2><table class="a-sum"><tr><th>Avadanlıq sətri</th><th>Tam</th><th>Çatışmır</th><th>Zədəli</th><th>Sayılmayıb</th></tr><tr><td>${eq.length}</td><td>${c.ok}</td><td>${c.miss}</td><td>${c.dmg}</td><td>${c.none}</td></tr></table>` });
   if (prob.length) B.push({ h2: "2. Çatışmayan və zədəli avadanlıq", cols: [5, 13, 11, 33, 9, 9, 9, 11], head: "<th>№</th><th>Sətir</th><th>Kod</th><th>Ad</th><th>Qəbulda</th><th>Sayılıb</th><th>Status</th><th>Qeyd</th>",
@@ -240,12 +246,12 @@ window.scanHook = (code) => {
 // =====================================================================================
 // 3) SİFARİŞ
 // =====================================================================================
-const O = makeStore("sifaris", "tarqovu-sifaris", () => { if (section === "sifaris") renderOrder(); });
+const O = makeStore("sifaris", lsk("sifaris"), () => { if (section === "sifaris") renderOrder(); });
 const COLORS = ["Standart", "Ağ", "Qara", "Qırmızı", "Mavi", "Yaşıl", "Sarı", "Boz", "Narıncı", "Çəhrayı", "Bənövşəyi", "Qəhvəyi", "Şəffaf"];
 const TR_COL = { beyaz: "Ağ", ag: "Ağ", ağ: "Ağ", siyah: "Qara", qara: "Qara", kırmızı: "Qırmızı", kirmizi: "Qırmızı", qırmızı: "Qırmızı", mavi: "Mavi", yeşil: "Yaşıl", yaşıl: "Yaşıl", sarı: "Sarı", gri: "Boz", boz: "Boz", turuncu: "Narıncı", pembe: "Çəhrayı", mor: "Bənövşəyi" };
 const SUPPLIERS = {
   az: { t: "AzTürk Package", sub: "Bakı şəh. Təbriz küç. 2 · +994 10 250 57 52 · corp.sales@azturkpackage.az", cur: azn },
-  fr: { t: "Franke Foodservice", sub: "Franke layihəsi 693107 · FS-SALES.EU@FRANKE.COM", cur: v => money(v) }
+  fr: { t: "Franke Foodservice", get sub() { return "Franke layihəsi " + (REST.project || "—") + " · FS-SALES.EU@FRANKE.COM"; }, cur: v => money(v) }
 };
 let oview = { sup: "az", q: "", only: false };
 let catalogReady = null;
@@ -336,7 +342,7 @@ async function orderMeta() {
   const v = await formDialog("Sifariş məlumatı: " + SUPPLIERS[oview.sup].t, [
     { label: "Sifariş nömrəsi", value: m.no || "TQ-" + new Date().toISOString().slice(0, 10).replace(/-/g, "") },
     { label: "Sifariş verən (ad, telefon)", value: m.who || me || "" },
-    { label: "Çatdırılma ünvanı", value: m.addr || "Popeyes, Tarqovu filialı, Bakı, Nizami küç. 62A" },
+    { label: "Çatdırılma ünvanı", value: m.addr || restFull() },
     { label: "Qeyd (istəniləcək tarix, ödəniş və s.)", value: m.note || "" }]);
   if (!v) return; O.patch(k, { no: v[0], who: v[1], addr: v[2], note: v[3] }); toast("Sifariş məlumatı yadda saxlanıldı"); renderOrder();
 }
@@ -359,7 +365,7 @@ async function orderExcel() {
     ws.columns = [{ width: 5 }, { width: 14.5 }, { width: 44 }, { width: 13 }, { width: 16 }, { width: 8 }, { width: 13 }, { width: 14 }, { width: 28 }];
     const gold = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE8590C" } }, thin = { style: "thin", color: { argb: "FFBBBBBB" } }, border = { top: thin, left: thin, bottom: thin, right: thin };
     ws.mergeCells("A1:I1"); ws.getCell("A1").value = "Sifariş: " + S.t; ws.getCell("A1").font = { size: 16, bold: true };
-    const info = [["Sifariş №", m.no || "—"], ["Tarix", today()], ["Sifariş verən", m.who || me || "—"], ["Çatdırılma ünvanı", m.addr || "Popeyes, Tarqovu filialı, Bakı, Nizami küç. 62A"], ["Təchizatçı", S.t + " · " + S.sub], ["Qeyd", m.note || ""]];
+    const info = [["Sifariş №", m.no || "—"], ["Tarix", today()], ["Sifariş verən", m.who || me || "—"], ["Çatdırılma ünvanı", m.addr || restFull()], ["Təchizatçı", S.t + " · " + S.sub], ["Qeyd", m.note || ""]];
     info.forEach(([a, b], i) => { const r = ws.getRow(2 + i); r.getCell(1).value = a; ws.mergeCells(2 + i, 1, 2 + i, 2); r.getCell(3).value = b; ws.mergeCells(2 + i, 3, 2 + i, 9); r.getCell(1).font = { bold: true }; });
     const hr = ws.getRow(9); ["№", "Şəkil", "Məhsul", "Kod", "Rəng", "Say", "Vahid qiymət", "Cəmi", "Qeyd"].forEach((h, i) => { const c = hr.getCell(i + 1); c.value = h; c.font = { bold: true, color: { argb: "FFFFFFFF" } }; c.fill = gold; c.border = border; c.alignment = { vertical: "middle", horizontal: "center" }; });
     hr.height = 22;
@@ -393,8 +399,8 @@ async function orderPdf() {
   const no = m.no || "TQ-" + new Date().toISOString().slice(0, 10).replace(/-/g, "");
   actPdfName = `Sifaris_${sup === "az" ? "AzTurk" : "Franke"}_${no.replace(/[^\w.-]+/g, "_")}.pdf`;
   let total = 0; L.forEach(x => total += (x.p.price || 0) * x.q);
-  const B = [{ html: `<div class="a-head"><div><div class="a-k">Popeyes · Tarqovu filialı</div><h1>Sifariş: ${esc2(S.t)}</h1><div class="a-no">№ ${esc2(no)}</div></div><div class="a-date">${today()}</div></div>
-    <table class="a-meta"><tr><th>Təchizatçı</th><td>${esc2(S.t)}<br><small>${esc2(S.sub)}</small></td></tr><tr><th>Sifariş verən</th><td>${esc2(m.who || me || "—")}</td></tr><tr><th>Çatdırılma ünvanı</th><td>${esc2(m.addr || "Popeyes, Tarqovu filialı, Bakı, Nizami küç. 62A")}</td></tr>${m.note ? `<tr><th>Qeyd</th><td>${esc2(m.note)}</td></tr>` : ""}</table>` },
+  const B = [{ html: `<div class="a-head"><div><div class="a-k">${esc2(restShort())}</div><h1>Sifariş: ${esc2(S.t)}</h1><div class="a-no">№ ${esc2(no)}</div></div><div class="a-date">${today()}</div></div>
+    <table class="a-meta"><tr><th>Təchizatçı</th><td>${esc2(S.t)}<br><small>${esc2(S.sub)}</small></td></tr><tr><th>Sifariş verən</th><td>${esc2(m.who || me || "—")}</td></tr><tr><th>Çatdırılma ünvanı</th><td>${esc2(m.addr || restFull())}</td></tr>${m.note ? `<tr><th>Qeyd</th><td>${esc2(m.note)}</td></tr>` : ""}</table>` },
     { h2: "Məhsullar", cols: [5, 14, 33, 18, 8, 11, 11], head: "<th>№</th><th>Şəkil</th><th>Məhsul</th><th>Rəng və say</th><th>Cəmi say</th><th>Qiymət</th><th>Məbləğ</th>",
       rows: L.map((x, i) => `<tr><td>${i + 1}</td><td>${x.p.img ? `<img src="${x.p.img}" style="width:86px;height:70px;object-fit:contain">` : ""}</td><td><b>${esc2(x.p.t)}</b><div class="a-en">${esc2(x.p.code)}${x.p.sub ? " · " + esc2(x.p.sub) : ""}</div>${x.note ? `<div class="a-en">Qeyd: ${esc2(x.note)}</div>` : ""}</td><td>${x.lines.map(l => `${esc2(l.c || "Standart")}: <b>${l.q}</b>`).join("<br>")}</td><td><b>${x.q}</b></td><td class="r">${x.p.price != null ? S.cur(x.p.price) : ""}</td><td class="r">${S.cur((x.p.price || 0) * x.q)}</td></tr>`) },
     { html: `<p style="text-align:right;font-size:14px;margin-top:10px">Cəmi: <b>${L.reduce((a, x) => a + x.q, 0)} ədəd</b> · <b>${S.cur(total)}</b>${sup === "az" ? "<br><small>Qiymətlər AzTürk Package kataloqu (07.02.2026) üzrə, ƏDV daxil.</small>" : ""}</p>
@@ -407,7 +413,7 @@ async function orderPdf() {
 // 4) NÖVBƏ – a weekly night-shift rota: one person per night, a continuous round robin (fair over the weeks,
 //    nobody works two nights in a row); any night can be changed by hand.
 // =====================================================================================
-const N = makeStore("novbe", "tarqovu-novbe", () => { if (section === "novbe") renderRota(); });
+const N = makeStore("novbe", lsk("novbe"), () => { if (section === "novbe") renderRota(); });
 const WD = ["Bazar ertəsi", "Çərşənbə axşamı", "Çərşənbə", "Cümə axşamı", "Cümə", "Şənbə", "Bazar"];
 const WD_SHORT = ["B.e.", "Ç.a.", "Ç.", "C.a.", "C.", "Ş.", "B."];
 const DAY = 864e5, ANCHOR = new Date(2026, 0, 5, 12); // a Monday: the round robin counts from here
@@ -484,7 +490,7 @@ async function rotaPdf(weeks) {
   const cfg = rotaCfg(), B = [];
   const last = new Date(rotaMonday.getTime() + (weeks * 7 - 1) * DAY), no = "NV-" + isoDay(rotaMonday).replace(/-/g, "");
   actPdfName = `Novbe_${isoDay(rotaMonday)}${weeks > 1 ? "_" + weeks + "hefte" : ""}.pdf`;
-  B.push({ html: `<div class="a-head"><div><div class="a-k">Popeyes · Tarqovu filialı</div><h1>Gecə növbəsi cədvəli</h1><div class="a-no">${dmy(rotaMonday)} – ${dmy(last)}</div></div><div class="a-date">Növbə<br>${esc2(cfg.start)} – ${esc2(cfg.end)}</div></div>` });
+  B.push({ html: `<div class="a-head"><div><div class="a-k">${esc2(restShort())}</div><h1>Gecə növbəsi cədvəli</h1><div class="a-no">${dmy(rotaMonday)} – ${dmy(last)}</div></div><div class="a-date">Növbə<br>${esc2(cfg.start)} – ${esc2(cfg.end)}</div></div>` });
   const all = {};
   for (let w = 0; w < weeks; w++) {
     const mon = new Date(rotaMonday.getTime() + w * 7 * DAY), wk = rotaWeek(mon);
@@ -510,11 +516,11 @@ showSection(section);
 // =====================================================================================
 // DİQQƏT: Franke qaimələrinin təhlilindən çıxan açıq məsələlər (groups.js → ISSUES), ortaq sənəd yoxlama/diqqet
 // =====================================================================================
-const DQ = makeStore("diqqet", "tarqovu-diqqet", () => renderIssues());
+const DQ = makeStore("diqqet", lsk("diqqet"), () => renderIssues());
 const DQ_ST = { open: "🟠 Açıq", sent: "✉️ Franke-yə yazılıb", done: "✅ Həll olundu" };
 let dqOpen = (() => { try { return localStorage.getItem("tarqovu-diqqet-open") === "1"; } catch (e) { return false; } })();
 function renderIssues() {
-  const box = $("issuesBox"), L = (window.ISSUES || []).filter(x => x.todo); if (!box || !L.length) return;
+  const box = $("issuesBox"), L = LEGACY ? (window.ISSUES || []).filter(x => x.todo) : []; if (!box || !L.length) return;
   if (box.contains(document.activeElement) && document.activeElement.tagName === "TEXTAREA") return; // do not disturb typing
   const st = x => (DQ.data[x.id] || {}).s || "open", nOpen = L.filter(x => st(x) !== "done").length;
   box.innerHTML = `<details class="issues" ${dqOpen ? "open" : ""}><summary>⚠️ Diqqət: Franke qaimələri üzrə ${L.length} məsələ · ${nOpen ? nOpen + " həll olunmayıb" : "hamısı həll olunub"}</summary><div class="iss-l"></div></details>`;
@@ -529,6 +535,6 @@ function renderIssues() {
     ta.onchange = () => { save({ n: ta.value.trim() || null }); setTimeout(renderIssues, 0); };
     det.querySelector(".iss-l").append(el);
   }
-  const lg = (window.ISSUES || []).find(x => !x.todo); if (lg) { const p = document.createElement("p"); p.className = "issue-lg"; p.textContent = lg.t + ": " + lg.body; det.querySelector(".iss-l").append(p); }
+  const lg = LEGACY && (window.ISSUES || []).find(x => !x.todo); if (lg) { const p = document.createElement("p"); p.className = "issue-lg"; p.textContent = lg.t + ": " + lg.body; det.querySelector(".iss-l").append(p); }
 }
 renderIssues();

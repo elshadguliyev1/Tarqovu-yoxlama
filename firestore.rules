@@ -1,0 +1,32 @@
+rules_version = '2';
+// Avadanlıq yoxlaması: Firebase konsolu → Firestore Database → Rules bölməsinə bu mətni yapışdırıb Publish basın.
+// Hamı e-poçt/parol ilə girir. Admin yoxlama/_cfg sənədindəki "admins" siyahısındadır.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signed() { return request.auth != null; }
+    function isAdmin() { return signed() && exists(/databases/$(db)/documents/yoxlama/_cfg)
+      && request.auth.uid in get(/databases/$(db)/documents/yoxlama/_cfg).data.admins; }
+    function myRests() { return get(/databases/$(db)/documents/yoxlama/_users).data.items[request.auth.uid].rests; }
+    function member(rid) { return isAdmin() || (signed() && rid in myRests()); }
+    // r_<restoran>_… sənədləri həmin restorana, qalanları (tarqovu, tehvil, sifaris, novbe, diqqet, foto_…) Tarqovu-ya aiddir
+    function restOf(doc) { return doc.matches('r_[A-Za-z0-9]+_.*') ? doc.split('_')[1] : 'tarqovu'; }
+    function isList(doc) { return doc.matches('r_[A-Za-z0-9]+_items') || doc.matches('r_[A-Za-z0-9]+_img_[0-9]+'); }
+
+    match /yoxlama/{doc} {
+      allow read: if doc == '_cfg'
+        || (doc in ['_users', '_rests'] && signed())
+        || (doc == '_req' && isAdmin())
+        || (!doc.matches('_.*') && member(restOf(doc)));
+      // ilk admin: _cfg yalnız bir dəfə, özünü admin yazaraq yaradılır
+      allow create: if doc == '_cfg' && signed() && request.resource.data.admins == [request.auth.uid];
+      allow update, delete: if doc == '_cfg' && isAdmin();
+      allow write: if doc in ['_users', '_rests'] && isAdmin();
+      // özü qeydiyyatdan keçən yalnız öz giriş istəyini yaza bilər
+      allow write: if doc == '_req' && (isAdmin() || (signed()
+        && request.resource.data.items.diff(resource == null ? {} : resource.data.items).affectedKeys().hasOnly([request.auth.uid])));
+      // malların siyahısı və şəkilləri: yalnız admin; yoxlama qeydləri: həmin restoranın işçiləri
+      allow write: if isList(doc) && isAdmin();
+      allow write: if !doc.matches('_.*') && !isList(doc) && member(restOf(doc));
+    }
+  }
+}
