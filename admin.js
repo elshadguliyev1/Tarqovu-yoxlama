@@ -26,7 +26,7 @@ window.renderAdmin = async function () {
   const box = $("adminView");
   if (!window.ACCT?.admin) { box.innerHTML = '<div class="wrap"><p class="empty">Bu bölmə yalnız admin üçündür.</p></div>'; return; }
   if (!window.FS || !FS.db) { box.innerHTML = '<div class="wrap"><p class="empty">Bazaya qoşulur…</p></div>'; return; }
-  box.innerHTML = `<div class="wrap adm"><div class="adm-tabs seg" role="group"><button type="button" data-t="rest" aria-pressed="${adm.tab === "rest"}">🏬 Restoranlar</button><button type="button" data-t="users" aria-pressed="${adm.tab === "users"}">👥 İstifadəçilər <span id="admReqN"></span></button><button type="button" data-t="help" aria-pressed="${adm.tab === "help"}">❔ Təlimat</button></div><div id="admBody"><p class="empty">Yüklənir…</p></div></div>`;
+  box.innerHTML = `<div class="wrap adm"><div class="adm-tabs seg" role="group"><button type="button" data-t="rest" aria-pressed="${adm.tab === "rest"}">📁 Qovluqlar</button><button type="button" data-t="users" aria-pressed="${adm.tab === "users"}">👥 İstifadəçilər <span id="admReqN"></span></button><button type="button" data-t="help" aria-pressed="${adm.tab === "help"}">❔ Təlimat</button></div><div id="admBody"><p class="empty">Yüklənir…</p></div></div>`;
   box.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { adm.tab = b.dataset.t; adm.page = "list"; renderAdmin(); });
   try {
     const req = await getMap("_req"); const n = Object.keys(req).length; if (n) A$("#admReqN").textContent = "(" + n + " yeni)";
@@ -41,7 +41,7 @@ window.renderAdmin = async function () {
 // =============================== restaurants ===============================
 async function renderRests() {
   const rests = await getMap("_rests"), body = A$("#admBody");
-  body.innerHTML = `<div class="adm-row" style="margin-bottom:10px"><button class="tool primary" id="admNewR" type="button">+ Yeni restoran</button></div><div id="admRL"></div>`;
+  body.innerHTML = `<div class="adm-row" style="margin-bottom:10px"><button class="tool primary" id="admNewR" type="button">+ Yeni qovluq</button></div><div id="admRL"></div>`;
   A$("#admNewR").onclick = () => editRest(null, {});
   const ids = Object.keys(rests).sort((a, b) => a === "tarqovu" ? -1 : b === "tarqovu" ? 1 : (rests[a].name || "").localeCompare(rests[b].name || ""));
   for (const r of ids) {
@@ -49,7 +49,7 @@ async function renderRests() {
     const it = r === "tarqovu" ? null : await getItems(r).catch(() => null);
     el.innerHTML = `<h3></h3><div class="m"></div><div class="m">${r === "tarqovu" ? "Malların siyahısı saytın içindədir (Franke sifariş 9152632 və təklif 9150395)." : it ? (it.rows || []).length + " mal · " + Object.keys(it.docs || {}).length + " sənəd" + (Object.keys(it.docs || {}).length ? ": " + esc2(Object.values(it.docs).map(d => d.t).join(", ")) : "") : ""}</div>
       <div class="adm-row">${r === RID ? '<span class="adm-chip ad">Hazırda açıqdır</span>' : '<button class="tool" data-a="open" type="button">Aç</button>'}<button class="tool" data-a="edit" type="button">✏️ Məlumat</button>${r !== "tarqovu" ? '<button class="tool primary" data-a="imp" type="button">📥 Excel-dən mal əlavə et</button><button class="tool" data-a="items" type="button">📋 Mallar və şəkillər</button><button class="tool" data-a="del" type="button">🗑 Sil</button>' : ""}</div>`;
-    el.querySelector("h3").textContent = [x.brand, x.name].filter(Boolean).join(" · ") || r;
+    el.querySelector("h3").textContent = "📁 " + (r === "tarqovu" ? folderName(r) + " · " : "") + ([x.brand, x.name].filter(Boolean).join(" · ") || r);
     el.querySelector(".m").textContent = [x.addr, x.sup ? "Təchizatçı: " + x.sup : "", x.project ? "Layihə " + x.project : ""].filter(Boolean).join(" · ") || "—";
     const on = (a, fn) => { const b = el.querySelector(`[data-a="${a}"]`); if (b) b.onclick = fn; };
     on("open", () => { try { localStorage.setItem("cur-rest", r); localStorage.setItem("tarqovu-section", "qebul"); } catch (e) {} location.reload(); });
@@ -65,14 +65,14 @@ async function renderRests() {
 }
 async function editRest(rid, x) {
   const fld = (n, l, v, ph) => `<label><span>${l}</span><input name="${n}" value="${esc2(v || "")}" placeholder="${esc2(ph || "")}"></label>`;
-  const f = await admDialog(rid ? "Restoran məlumatı" : "Yeni restoran", `<div class="adm-f">${fld("brand", "Brend", x.brand ?? "Popeyes", "Məs.: Popeyes")}${fld("name", "Ad (filial)", x.name, "Məs.: Xətai filialı")}${fld("addr", "Ünvan", x.addr, "Məs.: Bakı, Xətai pr. 10")}${fld("sup", "Təchizatçı", x.sup ?? "Franke", "Məs.: Franke")}${fld("project", "Layihə / sifariş nömrəsi", x.project, "Məs.: 693107")}</div>`);
+  const f = await admDialog(rid ? "Qovluq (restoran) məlumatı" : "Yeni qovluq (restoran açılışı)", `<div class="adm-f">${fld("brand", "Brend", x.brand ?? "Popeyes", "Məs.: Popeyes")}${fld("name", "Ad (filial)", x.name, "Məs.: Xətai filialı")}${fld("addr", "Ünvan", x.addr, "Məs.: Bakı, Xətai pr. 10")}${fld("sup", "Təchizatçı", x.sup ?? "Franke", "Məs.: Franke")}${fld("project", "Layihə / sifariş nömrəsi", x.project, "Məs.: 693107")}</div>`);
   if (!f) return;
   const v = n => f.querySelector(`[name="${n}"]`).value.trim();
   if (!v("name")) { toast("Restoranın adını yazın"); return editRest(rid, x); }
   const id = rid || newId(v("name"));
   const rec = { brand: v("brand"), name: v("name"), addr: v("addr"), sup: v("sup"), project: v("project"), slug: id === "tarqovu" ? "Tarqovu" : slugify(v("name")) };
   await FS.fs.setDoc(ydoc("_rests"), { items: { [id]: rec } }, { merge: true });
-  toast(rid ? "Yadda saxlanıldı" : "Restoran yaradıldı. İndi Excel-dən malları əlavə edin.");
+  toast(rid ? "Yadda saxlanıldı" : "Qovluq yaradıldı. İndi Excel və ya PDF-dən malları əlavə edin.");
   if (!rid) { adm.rid = id; adm.page = "import"; adm.imp = null; }
   renderAdmin();
 }
@@ -160,7 +160,7 @@ const FIELDS = [
   ["total", "Cəmi", ["total", "amount", "cəmi", "məbləğ", "total price", "line total", "net amount"]],
   ["bc", "Barkod", ["barcode", "ean", "barkod", "gtin"]]
 ];
-const DOC_T = { Sifariş: "Sif.", Təklif: "Təkl.", Qaimə: "Qaimə", Siyahı: "Siy." };
+const DOC_T = { Sifariş: "Sif.", Təklif: "Təkl.", Qaimə: "Qaimə", "Packing list": "PL", Siyahı: "Siy." };
 const normH = v => String(v ?? "").toLowerCase().replace(/\s+/g, " ").trim();
 const toNum = v => { if (typeof v === "number") return v; let t = String(v ?? "").replace(/[\s €$₼]|EUR|AZN/gi, ""); if (!t) return 0;
   if (t.includes(",") && t.includes(".")) t = t.lastIndexOf(",") > t.lastIndexOf(".") ? t.replace(/\./g, "").replace(",", ".") : t.replace(/,/g, ""); else t = t.replace(",", "."); const n = parseFloat(t); return isFinite(n) ? n : 0; };
@@ -182,13 +182,21 @@ function analyse(wb) { // best sheet and header row
 }
 function renderImport(rid) {
   const body = A$("#admBody"), I = adm.imp;
-  const back = `<div class="adm-row" style="margin-bottom:10px"><button class="tool" id="admBack" type="button">← Restoranlar</button><b id="admRN"></b></div>`;
+  const back = `<div class="adm-row" style="margin-bottom:10px"><button class="tool" id="admBack" type="button">← Qovluqlar</button><b id="admRN"></b></div>`;
   getMap("_rests").then(r => { const x = r[rid] || {}; const e = A$("#admRN"); if (e) e.textContent = "📥 " + ([x.brand, x.name].filter(Boolean).join(" · ") || rid); });
+  if (I && I.pdf) return renderPdfImport(rid);
   if (!I) {
-    body.innerHTML = back + `<div class="adm-card"><h3>1. Excel faylını seçin</h3>
+    body.innerHTML = back + `<div class="adm-card"><h3>1. Excel və ya PDF faylını seçin</h3>
       <p class="m">Franke-nin qaimə faylı (“List of invoices item codes”), sifariş/təklifin Excel variantı və ya şablonumuz. Sayt sütunları özü tanıyır, sonra yoxlayıb düzəldə bilərsiniz.</p>
-      <div class="adm-row"><label class="tool primary" style="cursor:pointer">📂 Fayl seç<input type="file" id="admFile" accept=".xlsx,.xls,.csv" hidden></label><button class="tool" id="admTpl" type="button">⬇️ Boş şablon (Excel)</button></div>
-      <p class="adm-note">PDF sənəd varsa: Franke-dən həmin sənədin Excel variantını istəyin, ya da PDF-i Excel-ə çevirin (məs. Adobe Acrobat “Export PDF → Excel”) və ya şablona köçürün.</p></div>`;
+      <div class="adm-row"><label class="tool primary" style="cursor:pointer">📂 Excel seç<input type="file" id="admFile" accept=".xlsx,.xls,.csv" hidden></label><label class="tool primary" style="cursor:pointer">📄 PDF-dən yüklə<input type="file" id="admPdf" accept="application/pdf,.pdf" hidden></label><button class="tool" id="admTpl" type="button">⬇️ Boş şablon (Excel)</button></div>
+      <p class="adm-note">PDF: Franke “Packing List” faylı burada, bu cihazda oxunur (heç yerə göndərilmir): kod (barkoddan), ad, say, bölmə, PKG və sifariş nömrəsi. Skan olunmuş (şəkil) PDF oxunmur: onda Excel istifadə edin.</p><p class="adm-pdfmsg lock-err" id="admPdfMsg"></p></div>`;
+    A$("#admPdf").onchange = async e => {
+      const file = e.target.files[0]; if (!file) return; const msg = A$("#admPdfMsg"); msg.textContent = "PDF oxunur…";
+      try { const r = await parsePackingPdf(new Uint8Array(await file.arrayBuffer()), s => { msg.textContent = "PDF oxunur… " + s; });
+        if (!r.rows.length) { msg.textContent = r.scanned ? SCANNED_MSG : "Bu PDF-də mal cədvəli tanınmadı (Franke Packing List deyil?). Excel istifadə edin və ya faylı bizə göndərin."; return; }
+        adm.imp = Object.assign(r, { pdf: true, file: file.name, merge: "sum" }); renderPdfImport(rid);
+      } catch (x) { console.warn(x); msg.textContent = "PDF oxunmadı: " + (x.message || x); }
+    };
     A$("#admTpl").onclick = downloadTemplate;
     A$("#admFile").onchange = async e => {
       const file = e.target.files[0]; if (!file) return;
@@ -265,7 +273,7 @@ async function renderItems(rid) {
   const body = A$("#admBody"), cur = await getItems(rid), rows = cur.rows || [], docs = cur.docs || {};
   const imgs = {}; const sizes = [];
   for (let i = 0; i < (cur.imgN || 0); i++) { const s = await FS.fs.getDoc(ydoc("r_" + rid + "_img_" + i)); const it = (s.data() || {}).items || {}; Object.assign(imgs, it); sizes[i] = JSON.stringify(it).length; }
-  body.innerHTML = `<div class="adm-row" style="margin-bottom:10px"><button class="tool" id="admBack" type="button">← Restoranlar</button><button class="tool primary" id="admImp" type="button">📥 Excel-dən əlavə et</button><button class="tool" id="admSv" type="button" disabled>💾 Adları yadda saxla</button></div>
+  body.innerHTML = `<div class="adm-row" style="margin-bottom:10px"><button class="tool" id="admBack" type="button">← Restoranlar</button><button class="tool primary" id="admImp" type="button">📥 Excel / PDF-dən əlavə et</button><button class="tool" id="admSv" type="button" disabled>💾 Adları yadda saxla</button></div>
     ${Object.keys(docs).length ? "" : '<p class="empty">Hələ mal yoxdur. Excel faylı ilə əlavə edin.</p>'}
     ${Object.entries(docs).map(([d, x]) => `<div class="adm-card"><div class="adm-row" style="justify-content:space-between"><h3>${esc2(x.t)}</h3><button class="tool" data-deldoc="${esc2(d)}" type="button">🗑 Sənədi sil</button></div><div class="m">${esc2(x.d || "")} · ${rows.filter(r => r.src === d).length} mal · ${money(x.total || 0)}</div>
       <div class="adm-tw"><table class="adm-t"><thead><tr><th>Şəkil</th><th>Sətir</th><th>Kod</th><th>Ad (Azərbaycanca) / orijinal</th><th>Say</th><th></th></tr></thead><tbody>${rows.filter(r => r.src === d).map(r => `<tr data-k="${esc2(r.k)}"><td><button type="button" class="adm-im" title="Şəkil əlavə et" ${imgs[r.k] ? `style="background-image:url('${imgs[r.k]}')"` : ""}>${imgs[r.k] ? "" : "📷"}</button></td><td>${esc2(r.line)}</td><td>${esc2(r.part)}</td><td><input type="text" value="${esc2(r.az)}"><div class="m">${esc2(r.en)}</div></td><td class="n">${num(r.qty)} ${esc2(r.uom)}</td><td><button type="button" class="tool" data-del>✕</button></td></tr>`).join("")}</tbody></table></div></div>`).join("")}
@@ -308,15 +316,139 @@ async function shrinkImg(file, max) {
   const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", .8);
 }
 
+// =============================== PDF import (Franke Packing List) ===============================
+// Read on this phone/computer with pdf.js (nothing is uploaded). Per row: line #, part no. (printed only as a barcode in
+// these PDFs, so it is read from the drawn barcode with ZXing), description, quantity, section, package; the sales order #
+// of the page header is the document. Rows go into the folder's list in the same format as the Excel import, one document
+// per sales order ("Packing list 9152632"); one order line (code + line #) is one row (sum or replace the quantity).
+const SCANNED_MSG = "Bu PDF skan olunub, mətn yoxdur — Excel istifadə edin və ya faylı bizə göndərin.";
+async function loadPdfJs() { await loadScript("pdf.min.js"); if (!window.pdfjsLib) throw new Error("pdf.js yüklənmədi"); pdfjsLib.GlobalWorkerOptions.workerSrc = "pdf.worker.min.js"; return pdfjsLib; }
+async function parsePackingPdf(data, step = () => {}) {
+  const L = await loadPdfJs(), doc = await L.getDocument({ data, isEvalSupported: false }).promise;
+  let Z = null, rd = null; try { Z = await loadZXing(); rd = new Z.MultiFormatReader(); rd.setHints(new Map([[Z.DecodeHintType.TRY_HARDER, true], [Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.CODE_128, Z.BarcodeFormat.CODE_39, Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.ITF, Z.BarcodeFormat.UPC_A]]])); } catch (e) { console.warn(e); }
+  const out = { rows: [], pages: doc.numPages, chars: 0, words: 0, good: 0, header: false, noCode: 0 };
+  const num = s => /^\d+([.,]\d+)?$/.test(s) ? parseFloat(s.replace(",", ".")) : null;
+  let so = "", sec = "";
+  for (let p = 1; p <= doc.numPages; p++) {
+    step("Səhifə " + p + " / " + doc.numPages);
+    const page = await doc.getPage(p), tc = await page.getTextContent();
+    const its = tc.items.filter(i => i.str && i.str.trim()).map(i => ({ s: i.str.trim(), x: i.transform[4], y: i.transform[5] }));
+    its.forEach(i => { out.chars += i.s.length; i.s.split(/\s+/).forEach(t => { out.words++; if (/^[A-Za-zÀ-ž]{3,}[.,:;]?$/.test(t) && /[aeiouyAEIOUY]/.test(t)) out.good++; }); });
+    const at = (re) => its.find(i => re.test(i.s)), right = (a) => its.filter(i => Math.abs(i.y - a.y) < 3 && i.x > a.x + 5).sort((u, v) => u.x - v.x)[0];
+    const soL = at(/^Sales order/i); if (soL) { const v = right(soL); if (v && /\d{5,}/.test(v.s)) so = v.s.match(/\d{5,}/)[0]; }
+    if (!so) { const t = at(/^\d{6,}\s*\/\s*/); if (t) so = t.s.match(/^\d+/)[0]; }
+    const pkL = at(/^PKG Number/i), pkg = pkL ? (right(pkL) || {}).s || "" : "";
+    const hLine = at(/^Line\s*#/i), hDesc = at(/^Description$/i), hQty = at(/^QTY$/i); if (!hLine || !hDesc || !hQty) continue;
+    out.header = true; const hPart = at(/^Part No/i), hOf = at(/^Part of/i), X = { line: hLine.x, part: hPart ? hPart.x : hLine.x + 80, desc: hDesc.x, qty: hQty.x, of: hOf ? hOf.x : hQty.x + 40 };
+    const body = its.filter(i => i.y < hLine.y - 4);
+    const anchors = body.filter(i => i.x > X.line - 4 && i.x < X.part - 20 && /^\d{1,5}$/.test(i.s)).map(a => ({ a, q: body.find(i => Math.abs(i.y - a.y) < 3 && i.x > X.qty - 15 && i.x < X.of - 2 && num(i.s) != null) })).filter(o => o.q).sort((u, v) => v.a.y - u.a.y);
+    if (!anchors.length) continue;
+    const vp = page.getViewport({ scale: 3 }), cv = document.createElement("canvas"); cv.width = Math.ceil(vp.width); cv.height = Math.ceil(vp.height);
+    const cx = cv.getContext("2d", { willReadFrequently: true }); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height);
+    await page.render({ canvasContext: cx, viewport: vp }).promise;
+    const crop = (x0, y0, x1, y1, max) => { const c = document.createElement("canvas"), sx = x0 * 3, sy = cv.height - y1 * 3, w = (x1 - x0) * 3, h = (y1 - y0) * 3, k = max ? Math.min(1, max / Math.max(w, h)) : 1;
+      c.width = Math.round(w * k); c.height = Math.round(h * k); const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(cv, sx, sy, w, h, 0, 0, c.width, c.height); return c; };
+    const blank = c => { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 16) if (d[i] < 235 || d[i + 1] < 235 || d[i + 2] < 235) n++; return n < d.length / 16 * .02; };
+    const sections = body.filter(i => i.x < X.line - 4 && !/^\d/.test(i.s)).sort((u, v) => v.y - u.y);
+    anchors.forEach((o, n) => {
+      const y = o.a.y, up = n ? (anchors[n - 1].a.y + y) / 2 : y + 30, down = n < anchors.length - 1 ? (anchors[n + 1].a.y + y) / 2 : y - 30;
+      const s = sections.filter(i => i.y > y).pop(); if (s) sec = s.s; // the section title above this row
+      const desc = body.filter(i => i.x >= X.desc - 4 && i.x < X.qty - 4 && i.y < up && i.y > down).sort((u, v) => v.y - u.y || u.x - v.x).map(i => i.s).join(" ").replace(/\s+/g, " ").trim();
+      const of = body.filter(i => i.x >= X.of - 4 && i.y < up && i.y > down).map(i => i.s).join(" ").trim();
+      let part = "";
+      if (rd) { const c = crop(X.part - 12, Math.max(down, y - 26), X.desc - 6, Math.min(up, y + 26));
+        for (const inv of [false, true]) { try { const src = new Z.HTMLCanvasElementLuminanceSource(c); part = rd.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(inv ? src.invert() : src))).getText(); break; } catch (e) { rd.reset?.(); } } }
+      if (!part) out.noCode++;
+      const ic = crop(X.line + 28, Math.max(down + 2, y - 17), X.part - 8, Math.min(up - 2, y + 25), 160), img = blank(ic) ? "" : ic.toDataURL("image/jpeg", .8);
+      out.rows.push({ on: true, so, pkg, page: p, line: +o.a.s, part, en: desc || part, qty: num(o.q.s), sec: sec || "Ümumi", of, img });
+    });
+    cv.width = cv.height = 0;
+  }
+  out.so = so; out.scanned = !out.rows.length && (out.chars < 40 * out.pages || out.good / Math.max(1, out.words) < .15);
+  return out;
+}
+// the same order line (sales order + line # + part) packed in several packages → one row; "sum" adds the packages'
+// quantities, "replace" keeps the last. Two order lines with the same part stay two rows, as in the order itself.
+function mergePdfRows(rows, mode) {
+  const by = new Map();
+  for (const r of rows.filter(r => r.on && (r.part || r.en))) { const key = r.so + "|" + r.line + "|" + (normCode(r.part) || r.en);
+    const cur = by.get(key); if (!cur) { by.set(key, Object.assign({}, r, { pkgs: [r.pkg].filter(Boolean) })); continue; }
+    cur.qty = mode === "replace" ? r.qty : (cur.qty || 0) + (r.qty || 0); if (r.pkg && !cur.pkgs.includes(r.pkg)) cur.pkgs.push(r.pkg); if (!cur.img && r.img) cur.img = r.img; }
+  return [...by.values()];
+}
+function renderPdfImport(rid) {
+  const body = A$("#admBody"), I = adm.imp, M = mergePdfRows(I.rows, I.merge), sos = [...new Set(M.map(r => r.so))];
+  body.innerHTML = `<div class="adm-row" style="margin-bottom:10px"><button class="tool" id="admBack" type="button">← Qovluqlar</button><b>📄 ${esc2(I.file)}</b></div>
+    <div class="adm-card"><h3>PDF oxundu: ${I.rows.length} sətir, ${I.pages} səhifə</h3>
+      <p class="m">${sos.map(s => `Packing list / sifariş <b>${esc2(s || "—")}</b>: ${M.filter(r => r.so === s).length} mal, ${M.filter(r => r.so === s).reduce((a, r) => a + (r.qty || 0), 0)} ədəd`).join("<br>")}</p>
+      ${I.noCode ? `<p class="adm-note">⚠️ ${I.noCode} sətrin kodu (barkod) oxunmadı: cədvəldə “Kod” xanasına əl ilə yazın.</p>` : ""}
+      <div class="adm-row"><span class="m">Eyni sifariş sətri (kod + sətir №) bir neçə qutuda və ya qovluqda artıq varsa:</span>
+        <label class="ck"><input type="radio" name="pm" value="sum" ${I.merge === "sum" ? "checked" : ""}> sayları topla</label><label class="ck"><input type="radio" name="pm" value="replace" ${I.merge === "replace" ? "checked" : ""}> sayı əvəz et</label></div></div>
+    <div class="adm-card"><h3>Yoxlayın, düzəldin, lazımsızları çıxarın</h3>
+      <div class="adm-tw"><table class="adm-t pdf-t"><thead><tr><th>✓</th><th>Şəkil</th><th>PL</th><th>PKG</th><th>Sətir</th><th>Kod</th><th>Ad</th><th>Say</th><th>Bölmə</th></tr></thead><tbody>${I.rows.map((r, i) => `<tr data-i="${i}" class="${r.on ? "" : "off"}"><td><input type="checkbox" data-f="on" ${r.on ? "checked" : ""}></td><td>${r.img ? `<img src="${r.img}" alt="">` : ""}</td><td>${esc2(r.so)}</td><td>${esc2(r.pkg)}</td><td class="n">${r.line}</td><td><input type="text" data-f="part" value="${esc2(r.part)}" placeholder="kod?"></td><td><input type="text" data-f="en" value="${esc2(r.en)}"></td><td><input type="number" data-f="qty" min="0" step="1" value="${r.qty ?? ""}"></td><td>${esc2(r.sec)}</td></tr>`).join("")}</tbody></table></div>
+      <div class="adm-row"><button class="tool primary" id="admSave" type="button" ${M.length ? "" : "disabled"}>✅ Qovluğa əlavə et (${M.length} mal)</button><button class="tool" id="admRe" type="button">Başqa fayl</button></div></div>`;
+  body.querySelectorAll("tr[data-i] input").forEach(inp => inp.onchange = () => { const r = I.rows[+inp.closest("tr").dataset.i], f = inp.dataset.f;
+    r[f] = f === "on" ? inp.checked : f === "qty" ? Math.max(0, Number(inp.value) || 0) : inp.value.trim(); renderPdfImport(rid); });
+  body.querySelectorAll('input[name="pm"]').forEach(x => x.onchange = () => { I.merge = x.value; renderPdfImport(rid); });
+  A$("#admBack").onclick = () => { adm.page = "list"; adm.imp = null; renderAdmin(); };
+  A$("#admRe").onclick = () => { adm.imp = null; renderImport(rid); };
+  A$("#admSave").onclick = () => savePdfImport(rid, M, I);
+}
+// rows in the Excel-import format; an existing row of the same sales order with the same code keeps its key (and its checks)
+function pdfToRows(M, I, cur) {
+  const docs = Object.assign({}, cur.docs || {}), rows = (cur.rows || []).map(r => Object.assign({}, r)), stamp = new Date().toLocaleDateString("az"), imgs = {};
+  let added = 0, merged = 0;
+  for (const r of M) {
+    const no = r.so || "PDF", src = "d" + (no.replace(/[^0-9A-Za-z]/g, "").slice(0, 24) || "pdf");
+    if (!docs[src]) docs[src] = { t: "Packing list " + no, d: I.file + " · PDF idxal " + stamp, w: ["Packing list", "PL", no] };
+    const old = r.part && rows.find(x => x.src === src && normCode(x.part) === normCode(r.part) && String(x.line) === String(r.line));
+    if (old) { old.qty = I.merge === "replace" ? r.qty : (old.qty || 0) + (r.qty || 0); old.total = Math.round(old.qty * (old.unit || 0) * 100) / 100; if (r.pkgs.length) old.pkg = [...new Set(String(old.pkg || "").split(", ").filter(Boolean).concat(r.pkgs))].join(", "); merged++; if (r.img) imgs[old.k] = r.img; continue; }
+    let k = src + "-" + r.line + "-" + normCode(r.part).slice(0, 20); while (rows.some(x => x.k === k)) k += "x";
+    rows.push({ k, src, sec: r.sec || "Ümumi", line: r.line, part: r.part, en: r.en, az: r.en, spec: r.of ? "Hissəsidir: " + r.of : "", qty: r.qty || 0, uom: "EA", unit: 0, total: 0, page: "", inv: "", code: "", bc: "", pkg: r.pkgs.join(", ") });
+    if (r.img) imgs[k] = r.img; added++;
+  }
+  for (const d in docs) docs[d].total = Math.round(rows.filter(r => r.src === d).reduce((a, r) => a + (r.total || 0), 0) * 100) / 100;
+  return { rows, docs, imgs, added, merged };
+}
+async function savePdfImport(rid, M, I) {
+  busy(true);
+  try {
+    const cur = await getItems(rid), p = pdfToRows(M, I, cur);
+    const next = { rows: p.rows, docs: p.docs, imgN: cur.imgN || 0, groups: cur.groups || [], updatedAt: FS.fs.serverTimestamp() };
+    const size = JSON.stringify(next).length; if (size > 900000) { busy(false); toast("Siyahı çox böyükdür (" + Math.round(size / 1000) + " KB). Faylı hissələrə bölün."); return; }
+    // pictures: only for rows that have none yet, into the folder's picture documents (as the goods editor does)
+    const have = {}, sizes = []; for (let i = 0; i < next.imgN; i++) { const it = ((await FS.fs.getDoc(ydoc("r_" + rid + "_img_" + i))).data() || {}).items || {}; Object.assign(have, it); sizes[i] = JSON.stringify(it).length; }
+    const todo = Object.entries(p.imgs).filter(([k]) => !have[k]), put = {};
+    for (const [k, url] of todo) { let i = sizes.findIndex(s => s + url.length < 850000); if (i < 0) { i = next.imgN++; sizes[i] = 0; } sizes[i] += url.length; (put[i] = put[i] || {})[k] = url; }
+    await FS.fs.setDoc(ydoc("r_" + rid + "_items"), next);
+    for (const i in put) await FS.fs.setDoc(ydoc("r_" + rid + "_img_" + i), { items: put[i] }, { merge: true });
+    busy(false); toast(p.added + " mal əlavə olundu" + (p.merged ? ", " + p.merged + " malın sayı yeniləndi" : "")); adm.imp = null; adm.page = "items"; renderAdmin();
+  } catch (e) { busy(false); console.warn(e); toast("Yadda saxlamaq olmadı: " + authMsg(e)); }
+}
+// a scanned box code that is not in this folder: add it as a row (admin), in the folder's own "Əlavə" document
+window.addItemToFolder = async function (code) {
+  const v = await formDialog("Bu qovluğa yeni mal", [{ label: "Kod", value: code }, { label: "Ad", value: "", ph: "Məs.: Fritür səbəti" }, { label: "Say", value: "1" }, { label: "Packing list / sifariş №", value: "", ph: "Məs.: 9152632" }]);
+  if (!v || !(v[0] || v[1])) return;
+  try { const cur = await getItems(RID), no = v[3] || "Əlavə", src = "d" + (no.replace(/[^0-9A-Za-z]/g, "").slice(0, 24) || "elave");
+    const p = pdfToRows([{ so: no, line: (cur.rows || []).filter(r => r.src === src).length + 1, part: v[0], en: v[1] || v[0], qty: Math.max(0, Number(v[2]) || 0), sec: "Ümumi", of: "", pkgs: [] }], { file: "Skan", merge: "sum" }, cur);
+    if (!cur.docs || !cur.docs[src]) p.docs[src] = { t: (v[3] ? "Packing list " : "") + no, d: "Skanerdən əlavə", w: [v[3] ? "Packing list" : "Əlavə", v[3] ? "PL" : "Əlv.", v[3] || ""], total: 0 };
+    await FS.fs.setDoc(ydoc("r_" + RID + "_items"), { rows: p.rows, docs: p.docs, imgN: cur.imgN || 0, groups: cur.groups || [], updatedAt: FS.fs.serverTimestamp() });
+    toast("Mal qovluğa əlavə olundu");
+  } catch (e) { toast("Əlavə etmək olmadı: " + authMsg(e)); }
+};
+window.newFolder = () => { showSection("admin"); adm.tab = "rest"; adm.page = "list"; editRest(null, {}); };
+window.parsePackingPdf = parsePackingPdf; window.mergePdfRows = mergePdfRows; window.pdfToRows = pdfToRows; // also used by the tests
+
 // =============================== help ===============================
 function renderHelp() {
   A$("#admBody").innerHTML = `<div class="adm-card"><h3>Admin üçün qısa təlimat</h3><ol style="margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px">
     <li><b>Yeni restoran:</b> “🏬 Restoranlar → + Yeni restoran”. Ad, ünvan, təchizatçı və layihə nömrəsini yazın.</li>
     <li><b>Malların siyahısı:</b> restoranın kartında “📥 Excel-dən mal əlavə et”. Franke-nin qaimə faylını və ya sifarişin Excel variantını seçin. Sayt sütunları özü tanıyır: yoxlayın, lazımsa dəyişin, “✅ Restorana əlavə et” basın. Qaimə faylında bir neçə restoran varsa, “Yalnız bu restoranın sətirləri” ilə öz restoranınızı seçin.</li>
-    <li><b>PDF sənəd:</b> Franke-dən Excel variantını istəyin və ya PDF-i Excel-ə çevirin. Lazım olsa “⬇️ Boş şablon”u doldurub yükləyin.</li>
+    <li><b>PDF (Packing List):</b> “📄 PDF-dən yüklə”: kod, ad, say və packing list nömrəsi oxunur, cədvəldə yoxlayıb “✅ Qovluğa əlavə et” basın. Skan olunmuş PDF üçün Excel istifadə edin.</li>
+    <li><b>Qovluqlar:</b> hər restoran açılışı ayrıca qovluqdur (“+ Yeni qovluq”). Eyni kodlu mal müxtəlif qovluqlarda ayrı qalır; qovluq içində packing list nömrəsi ilə ayrılır.</li>
     <li><b>Adlar və şəkillər:</b> “📋 Mallar və şəkillər”: Azərbaycanca adı düzəldin, 📷 ilə şəkil əlavə edin (telefonla çəkmək olar).</li>
     <li><b>İşçilər:</b> “👥 İstifadəçilər → + Yeni istifadəçi”. Ad, e-poçt, restoranları seçin. Çıxan mətni (e-poçt və parol) işçiyə WhatsApp ilə göndərin. İşçi özü “Qeydiyyat” edibsə, burada “Giriş istəyir” kimi görünür: təsdiqləyin.</li>
     <li><b>İşdən çıxan işçi:</b> “🚫 Girişi bağla”. Onun yazdığı qeydlər qalır.</li>
-    <li><b>Restoranlar arasında keçid:</b> səhifənin yuxarısındakı “🏬” seçimi.</li>
+    <li><b>Qovluqlar arasında keçid:</b> yuxarı paneldə qovluğun adına basın (📁).</li>
     <li><b>Parolu unudan:</b> giriş səhifəsində “Parolu unutmusunuz?” basır, e-poçtuna keçid gəlir.</li></ol></div>`;
 }

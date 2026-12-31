@@ -1,10 +1,10 @@
 // Offline support. The page and the app code are fetched network-first, bypassing the browser's HTTP cache
-// (GitHub Pages lets it keep a page for 10 minutes), so a new version arrives at once; libraries and the catalogue
-// are cache-first. A new cache name per release replaces everything.
-const CACHE = "tarqovu-v17";
+// (GitHub Pages lets it keep a page for 10 minutes), so a new version arrives at once; libraries are cache-first
+// (pdf.js for the admin PDF import is cached on first use, not preloaded). A new cache name per release replaces everything.
+const CACHE = "tarqovu-v18";
 const SDK = /^https:\/\/www\.gstatic\.com\/firebasejs\/10\.14\.1\//;
-const LIBS = /^((zxing|jspdf|html2canvas|exceljs)\.min\.js|catalog\.js)$/;
-const PRE = ["./", "sections.js", "groups.js", "acct.js", "admin.js", "zxing.min.js", "jspdf.min.js", "html2canvas.min.js", "catalog.js", "exceljs.min.js"];
+const LIBS = /^(zxing|jspdf|html2canvas|exceljs|pdf|pdf\.worker)\.min\.js$/;
+const PRE = ["./", "sections.js", "groups.js", "acct.js", "admin.js", "zxing.min.js", "jspdf.min.js", "html2canvas.min.js", "exceljs.min.js"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all([
     ...PRE.map(f => fetch(new Request(f, {cache: "reload"})).then(res => res.ok && c.put(f, res)).catch(() => {})),

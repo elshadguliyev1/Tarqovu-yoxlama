@@ -1,132 +1,176 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Tarqovu Avadanlıq Yoxlaması</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <style>
-/* Layout: receiving checklist — sticky summary + filters, then items grouped by document → section, one row per order line */
+/* Popeyes-style compact UI: cream background, navy ink, Popeyes orange. Slim app bar + section tabs (bottom nav on phones),
+   one sticky tool bar per section (search, scan, status chips; filters and files fold away), dense rows, collapsible groups.
+   body.kb: a field is being typed into on a phone → everything but the list and the focused row steps aside. */
 :root {
-  --bg: #f6f4f1; --surface: #ffffff; --surface-2: #efebe6; --line: #e2dcd4;
-  --fg: #1f1a16; --muted: #6d645b; --accent: #e8590c; --accent-ink: #ffffff; --accent-soft: #fde8db;
-  --ok: #2f8a4c; --ok-soft: #e1f2e6; --warn: #b7791f; --warn-soft: #fbf0d9; --bad: #c2362b; --bad-soft: #f9e0dd;
-  --shadow: 0 1px 2px rgba(40,25,10,.06), 0 4px 14px rgba(40,25,10,.05);
-  --f-display: "Archivo", "Inter", system-ui, sans-serif;
-  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --bg: #FBF6EE; --surface: #ffffff; --surface-2: #F4ECDF; --line: #E7DDCF; --line-2: #D6CAB8;
+  --fg: #1C2841; --muted: #5C6478; --accent: #E35205; --accent-2: #C94600; --accent-ink: #ffffff; --accent-soft: #FDE8DA;
+  --navy: #1C2841; --navy-2: #24335A; --navy-ink: #F6F1E8; --navy-mute: #AEB8CF;
+  --ok: #177A43; --ok-soft: #E2F3E8; --warn: #A15C00; --warn-soft: #FCF0D9; --bad: #C42B1C; --bad-soft: #FBE3DF;
+  --shadow: 0 1px 2px rgba(28,40,65,.05), 0 6px 18px -10px rgba(28,40,65,.22);
+  --r: 12px; --abh: 0px;
+  --f-display: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-body: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #171412; --surface: #211d1a; --surface-2: #2b2622; --line: #3a332d;
-  --fg: #f1ebe4; --muted: #a99d91; --accent: #ff7a2e; --accent-ink: #1a0f08; --accent-soft: #3b2416;
-  --ok: #5cc27c; --ok-soft: #1d3324; --warn: #e2b04f; --warn-soft: #3a2f17; --bad: #ef7466; --bad-soft: #3d1f1b;
+  --bg: #121826; --surface: #1A2233; --surface-2: #232C40; --line: #2F3A52; --line-2: #3D4A66;
+  --fg: #EEF1F7; --muted: #A2ABBF; --accent: #FF7A33; --accent-2: #FF8F52; --accent-ink: #1A0F08; --accent-soft: #3A2416;
+  --navy: #0E1420; --navy-2: #172038;
+  --ok: #4CC27A; --ok-soft: #173326; --warn: #E2B04F; --warn-soft: #362C17; --bad: #F07466; --bad-soft: #3D1F1B;
   --shadow: 0 1px 2px rgba(0,0,0,.4); color-scheme: dark } }
-:root[data-theme="dark"] {
-  --bg: #171412; --surface: #211d1a; --surface-2: #2b2622; --line: #3a332d;
-  --fg: #f1ebe4; --muted: #a99d91; --accent: #ff7a2e; --accent-ink: #1a0f08; --accent-soft: #3b2416;
-  --ok: #5cc27c; --ok-soft: #1d3324; --warn: #e2b04f; --warn-soft: #3a2f17; --bad: #ef7466; --bad-soft: #3d1f1b;
-  --shadow: 0 1px 2px rgba(0,0,0,.4); color-scheme: dark }
 * { box-sizing: border-box }
-body { background: var(--bg); color: var(--fg); font: 14px/1.45 var(--f-body); margin: 0 }
-body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface) }
-.wrap { max-width: 1080px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
-header.top { padding-block: 22px 14px }
-.eyebrow { font: 600 11px/1 var(--f-body); letter-spacing: .08em; text-transform: uppercase; color: var(--accent) }
-h1 { font: 800 clamp(24px, 4vw, 32px)/1.1 var(--f-display); margin: 8px 0 6px; text-wrap: balance }
-.sub { color: var(--muted); margin: 0 }
-.sub b { color: var(--fg); font-weight: 600 }
+body { background: var(--bg); color: var(--fg); font: 14px/1.4 var(--f-body); margin: 0; -webkit-tap-highlight-color: transparent }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--navy) }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)) }
+button { font-family: inherit }
+.chip:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
 
-.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); box-shadow: var(--shadow) }
-.bar .wrap { padding-block: 12px; display: grid; gap: 10px }
-.stats { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: baseline }
-.prog { flex: 1 1 260px; min-width: 0 }
-.prog .lbl { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 5px }
+/* ---- app bar */
+.appbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 8; background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 100%); color: var(--navy-ink) }
+.ab-row { display: flex; align-items: center; gap: 10px; min-height: 52px }
+.logo { flex: none; width: 32px; height: 32px; border-radius: 10px; background: var(--accent); color: #fff; display: grid; place-items: center; font: 800 16px var(--f-display); box-shadow: 0 6px 14px -6px rgba(227,82,5,.8) }
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 0 1 auto }
+.bt { min-width: 0; display: grid; line-height: 1.15 }
+.bt .eyebrow { font: 700 14px var(--f-display); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.bt h1 { font: 500 12px var(--f-body); color: var(--navy-mute); margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.mainnav { display: flex; gap: 4px; margin-left: auto; background: rgba(255,255,255,.07); border-radius: 12px; padding: 4px }
+.mainnav button { flex: none; border: 0; background: transparent; color: var(--navy-mute); border-radius: 9px; padding: 7px 12px; font: 600 13.5px var(--f-body); cursor: pointer; white-space: nowrap; display: inline-flex; gap: 6px; align-items: center }
+.mainnav button:hover { color: #fff }
+.mainnav button[aria-pressed="true"] { background: var(--accent); color: #fff; box-shadow: 0 6px 14px -8px rgba(227,82,5,.9) }
+.ab-act { display: flex; align-items: center; gap: 6px; flex: none }
+.saveinfo { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0 }
+.appbar .saveinfo { color: var(--navy-mute); max-width: 230px; display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 4px; cursor: pointer; font: 12px var(--f-body) }
+.appbar .saveinfo::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--navy-mute) }
+.appbar .saveinfo[data-s="ok"]::before { background: #3BD07A } .appbar .saveinfo[data-s="off"]::before { background: #F5B33B } .appbar .saveinfo[data-s="wait"]::before { background: #7FB2FF }
+.ab-btn { flex: none; border: 0; background: rgba(255,255,255,.1); color: #fff; border-radius: 10px; min-width: 38px; height: 38px; font: 600 16px var(--f-body); cursor: pointer; display: grid; place-items: center }
+.ab-btn[aria-expanded="true"] { background: rgba(255,255,255,.22) }
+.abpanel { background: var(--navy-2); color: var(--navy-ink); border-top: 1px solid rgba(255,255,255,.08) }
+.abpanel .wrap { padding-block: 10px 12px; display: grid; gap: 10px }
+.sub { color: var(--navy-mute); margin: 0; font-size: 13px } .sub b { color: #fff; font-weight: 600 }
+.note-banner { background: var(--warn-soft); color: var(--fg); border-bottom: 1px solid color-mix(in srgb, var(--warn) 30%, var(--line)); padding: 7px max(14px, env(safe-area-inset-left, 0px)); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer }
+.note-banner.open { white-space: normal }
+
+/* ---- section tool bar (sticky) */
+.bar, .sbar { position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--abh)); z-index: 5; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line) }
+.bar .wrap, .sbar .wrap { padding-block: 8px; display: grid; gap: 7px }
+.bar .wrap > *, .sbar .wrap > *, .filters { min-width: 0 }
+.brow { display: flex; gap: 6px; align-items: center; min-width: 0 }
+.brow input[type=search] { flex: 1 1 auto }
+.stats { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center }
+.prog { flex: 1 1 240px; min-width: 0; display: grid; gap: 4px }
+.prog .lbl { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden }
 .prog .lbl b { color: var(--fg); font-variant-numeric: tabular-nums }
-.track { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; display: flex }
+.track { height: 6px; border-radius: 99px; background: var(--surface-2); overflow: hidden; display: flex }
 .track i { display: block; height: 100% }
 .track .s-ok { background: var(--ok) } .track .s-miss { background: var(--warn) } .track .s-dmg { background: var(--bad) }
-.counts { display: flex; flex-wrap: wrap; gap: 6px }
-.chip { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 99px; padding: 5px 11px; font: 500 12.5px/1 var(--f-body); cursor: pointer; display: inline-flex; gap: 6px; align-items: center; font-variant-numeric: tabular-nums }
+.counts { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; flex: 1 1 auto }
+.counts::-webkit-scrollbar { display: none }
+.chip { flex: none; border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 99px; padding: 6px 11px; font: 600 12.5px/1 var(--f-body); cursor: pointer; display: inline-flex; gap: 6px; align-items: center; font-variant-numeric: tabular-nums; white-space: nowrap; min-height: 32px }
 .chip .dot { width: 8px; height: 8px; border-radius: 50% }
 .chip[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg) }
-.chip:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
-.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--surface) }
-.seg button { border: 0; background: transparent; color: var(--fg); padding: 7px 11px; font: 500 13px/1 var(--f-body); cursor: pointer }
+.more { display: grid; gap: 7px }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); max-width: 100% }
+.seg button { border: 0; background: transparent; color: var(--fg); padding: 8px 11px; font: 600 13px/1 var(--f-body); cursor: pointer; white-space: nowrap }
 .seg button + button { border-left: 1px solid var(--line) }
-.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink) }
-input[type=search], select { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 9px; padding: 7px 10px; font: 13px var(--f-body); min-width: 0 }
+.seg button[aria-pressed="true"] { background: var(--navy); color: #fff }
+input[type=search], select { border: 1px solid var(--line-2); background: var(--surface); color: var(--fg); border-radius: 10px; padding: 8px 11px; font: 15px var(--f-body); min-width: 0; min-height: 40px }
 input[type=search] { flex: 1 1 200px }
-.tool { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 9px; padding: 7px 11px; font: 500 13px var(--f-body); cursor: pointer }
+.tool { border: 1px solid var(--line-2); background: var(--surface); color: var(--fg); border-radius: 10px; padding: 8px 12px; font: 600 13px var(--f-body); cursor: pointer; min-height: 38px; white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px }
+.tool:hover { border-color: var(--fg) }
 .tool.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent) }
-.item { scroll-margin-top: 200px }
+.tool.primary:hover { background: var(--accent-2) }
+.tool:disabled { opacity: .45; cursor: default }
+.tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center }
+.morebtn { display: none }
+.item, .grp-h, .doc-h, .sec-h, .ocard { scroll-margin-top: calc(var(--abh) + 130px) }
 .item.flash, .grp-h.flash { box-shadow: 0 0 0 3px var(--accent) }
-.saveinfo { font-size: 12px; color: var(--muted); margin-left: auto }
 
-main { padding-block: 18px 60px }
-.doc-h { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; margin: 26px 0 8px; padding-bottom: 8px; border-bottom: 2px solid var(--fg) }
-.doc-h h2 { font: 800 20px/1.2 var(--f-display); margin: 0 }
-.doc-h .meta { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums }
-.sec-h { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; margin: 18px 0 6px; padding: 0 2px }
-.sec-h h3 { font: 700 15px/1.3 var(--f-display); margin: 0 }
-.sec-h h3 span { color: var(--muted); font: 400 12.5px var(--f-body); margin-left: 6px }
-.sec-h .sum { font: 500 12.5px var(--f-mono); color: var(--muted); white-space: nowrap }
+/* ---- list, collapsible headers */
+main { padding-block: 10px 40px }
+.coll { cursor: pointer; user-select: none; -webkit-user-select: none }
+.cv { display: inline-block; width: 18px; color: var(--muted); transition: transform .15s; flex: none; font-size: 11px }
+.coll[aria-expanded="false"] .cv { transform: rotate(-90deg) }
+.doc-h { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 12px; margin: 14px 0 6px; padding: 10px 12px; border-radius: var(--r); background: var(--navy); color: #fff }
+.doc-h h2 { font: 700 15px/1.25 var(--f-display); margin: 0; display: flex; align-items: center }
+.doc-h .cv { color: var(--navy-mute) }
+.doc-h .meta { color: var(--navy-mute); font-size: 12px; font-variant-numeric: tabular-nums }
+.sec-h { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin: 8px 0 5px; padding: 8px 4px; border-bottom: 1px solid var(--line) }
+.sec-h h3 { font: 700 14px/1.3 var(--f-display); margin: 0; display: flex; align-items: center; min-width: 0 }
+.sec-h h3 span { color: var(--muted); font: 400 12px var(--f-body); margin-left: 6px }
+.sec-h .sum { font: 500 12px var(--f-mono); color: var(--muted); white-space: nowrap }
 
-.item { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; gap: 14px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 8px }
-.item[data-s="ok"] { border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); background: color-mix(in srgb, var(--ok-soft) 55%, var(--surface)) }
-.item[data-s="miss"] { border-color: color-mix(in srgb, var(--warn) 50%, var(--line)) }
-.item[data-s="dmg"] { border-color: color-mix(in srgb, var(--bad) 50%, var(--line)) }
-.thumb { width: 88px; height: 72px; border-radius: 8px; background: #fff; border: 1px solid var(--line); display: grid; place-items: center; overflow: hidden; padding: 4px; cursor: zoom-in }
+/* ---- one row */
+.item { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 4px 12px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--line-2); border-radius: var(--r); padding: 9px 10px; margin-bottom: 6px; box-shadow: 0 1px 1px rgba(28,40,65,.03) }
+.item[data-s="ok"] { border-left-color: var(--ok); background: color-mix(in srgb, var(--ok-soft) 45%, var(--surface)) }
+.item[data-s="miss"] { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn-soft) 40%, var(--surface)) }
+.item[data-s="dmg"] { border-left-color: var(--bad); background: color-mix(in srgb, var(--bad-soft) 40%, var(--surface)) }
+.thumb { width: 56px; height: 50px; border-radius: 8px; background: #fff; border: 1px solid var(--line); display: grid; place-items: center; overflow: hidden; padding: 3px; cursor: zoom-in }
 .thumb img { max-width: 100%; max-height: 100%; object-fit: contain }
-.thumb.none { background: var(--surface-2); color: var(--muted); font-size: 11px; text-align: center; cursor: default; line-height: 1.2 }
+.thumb.none { background: var(--surface-2); color: var(--muted); font-size: 10px; text-align: center; cursor: default; line-height: 1.15 }
 .info { min-width: 0 }
-.az { font: 600 15px/1.3 var(--f-body); margin: 0 }
-.en { color: var(--muted); font-size: 13px; margin: 1px 0 4px }
-.spec { font-size: 12.5px; color: var(--muted); margin: 0 0 6px }
-.ids { display: flex; flex-wrap: wrap; gap: 4px 12px; font: 12px var(--f-mono); color: var(--muted) }
-.ids b { color: var(--fg); font-weight: 500 }
-.right { display: grid; justify-items: end; gap: 8px; min-width: 190px }
+.az { font: 650 14.5px/1.3 var(--f-body); margin: 0 }
+.en { color: var(--muted); font-size: 12.5px; margin: 1px 0 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.spec { font-size: 12px; color: var(--muted); margin: 0 0 4px; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer }
+.spec.open { -webkit-line-clamp: unset; display: block }
+.ids { display: flex; flex-wrap: wrap; gap: 3px 10px; font: 12px var(--f-body); color: var(--muted); min-width: 0 }
+.ids b { color: var(--fg); font: 600 11.5px var(--f-mono) }
+.ids > * { min-width: 0; max-width: 100% }
+.right { display: grid; justify-items: end; gap: 6px; min-width: 180px }
 .price { text-align: right; font-variant-numeric: tabular-nums }
-.price .tot { font: 700 16px var(--f-mono) }
-.price .calc { font: 12px var(--f-mono); color: var(--muted) }
-.st { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden }
-.st button { border: 0; background: var(--surface); color: var(--fg); padding: 7px 9px; font: 500 12.5px var(--f-body); cursor: pointer; display: inline-flex; gap: 5px; align-items: center }
-.st button + button { border-left: 1px solid var(--line) }
-.st button[data-v="ok"][aria-pressed="true"] { background: var(--ok); color: #fff }
+.price .tot { font: 700 14px var(--f-mono) }
+.price .calc { font: 11.5px var(--f-mono); color: var(--muted) }
+.st { display: inline-flex; border: 1px solid var(--line-2); border-radius: 10px; overflow: hidden; background: var(--surface) }
+.st button { border: 0; background: transparent; color: var(--fg); padding: 0 11px; min-height: 40px; font: 600 13px var(--f-body); cursor: pointer; display: inline-flex; gap: 5px; align-items: center; justify-content: center }
+.st button + button { border-left: 1px solid var(--line-2) }
+.st button[data-v="ok"][aria-pressed="true"], .st button[data-a="full"][aria-pressed="true"] { background: var(--ok); color: #fff }
 .st button[data-v="miss"][aria-pressed="true"] { background: var(--warn); color: #fff }
 .st button[data-v="dmg"][aria-pressed="true"] { background: var(--bad); color: #fff }
-.extra { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.extra { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center }
+.extra:empty { display: none }
 .extra label { font-size: 12.5px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center }
-.extra input[type=number] { width: 72px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 7px; padding: 5px 7px; font: 13px var(--f-mono) }
-.extra textarea { flex: 1 1 260px; min-width: 0; border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 8px; padding: 6px 8px; font: 13px var(--f-body); resize: vertical; min-height: 34px }
-.notebtn { border: 0; background: none; color: var(--accent); font: 500 12.5px var(--f-body); cursor: pointer; padding: 2px 0 }
+.extra textarea { flex: 1 1 240px; min-width: 0; border: 1px solid var(--line-2); background: var(--surface); color: var(--fg); border-radius: 10px; padding: 8px 10px; font: 15px var(--f-body); resize: vertical; min-height: 40px }
+.step { display: inline-flex; align-items: stretch; border: 1px solid var(--line-2); border-radius: 10px; overflow: hidden; background: var(--surface); flex: none }
+.step button { border: 0; background: var(--surface-2); color: var(--fg); min-width: 44px; min-height: 42px; font: 700 18px var(--f-body); cursor: pointer }
+.step button:disabled { opacity: .4 }
+.step input, .step b { width: 60px; border: 0; border-inline: 1px solid var(--line-2); background: var(--surface); color: var(--fg); text-align: center; font: 600 16px var(--f-mono); padding: 0 4px; -moz-appearance: textfield; appearance: textfield; display: grid; place-items: center; min-width: 0 }
+.step input::-webkit-inner-spin-button, .step input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0 }
+.notebtn { border: 0; background: none; color: var(--accent-2); font: 600 12.5px var(--f-body); cursor: pointer; padding: 6px 2px; min-height: 32px }
 .item.fee { background: var(--surface-2); border-style: dashed }
-.fee-tag { font-size: 12px; color: var(--muted); border: 1px dashed var(--line); border-radius: 7px; padding: 4px 8px }
+.fee-tag { font-size: 12px; color: var(--muted); border: 1px dashed var(--line-2); border-radius: 7px; padding: 4px 8px }
 .empty { text-align: center; color: var(--muted); padding: 40px 0 }
-.note-banner { background: var(--warn-soft); color: var(--fg); border: 1px solid color-mix(in srgb, var(--warn) 40%, var(--line)); border-radius: 10px; padding: 9px 12px; font-size: 13px; margin-top: 12px }
-dialog { border: 0; border-radius: 14px; padding: 0; max-width: min(92vw, 640px); background: var(--surface); color: var(--fg); box-shadow: 0 20px 60px rgba(0,0,0,.35) }
-dialog::backdrop { background: rgba(20,14,10,.55) }
+dialog { border: 0; border-radius: 16px; padding: 0; max-width: min(94vw, 640px); background: var(--surface); color: var(--fg); box-shadow: 0 20px 60px rgba(0,0,0,.35) }
+dialog::backdrop { background: rgba(14,20,32,.55) }
 dialog .big { background: #fff; display: grid; place-items: center; padding: 16px; min-height: 220px }
 dialog .big img { max-height: 60vh; object-fit: contain }
 dialog .cap { padding: 12px 16px; display: flex; justify-content: space-between; gap: 12px; align-items: start }
 dialog .cap p { margin: 0 }
-.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 9px 14px; border-radius: 9px; font-size: 13px; z-index: 20 }
+.toast { position: fixed; left: 50%; bottom: calc(18px + var(--bnh, 0px) + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--navy); color: #fff; padding: 10px 14px; border-radius: 10px; font-size: 13px; z-index: 60; max-width: 92vw; box-shadow: var(--shadow) }
 .ids .who { color: var(--fg) }
-.ids .tir { color: var(--accent); font-weight: 600 }
+.ids .tir { color: var(--accent-2); font-weight: 600 }
 .ids .inv b { color: var(--fg) }
-.ids .grp { border: 0; background: var(--surface-2); color: var(--fg); border-radius: 6px; padding: 1px 7px; font: inherit; cursor: pointer; text-align: left }
+.ids .grp { border: 0; background: var(--surface-2); color: var(--fg); border-radius: 6px; padding: 2px 7px; font: inherit; cursor: pointer; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .ids .grp.main { background: var(--accent-soft); color: var(--fg); font-weight: 600 }
-.ids .gnote { flex: 1 1 100%; color: var(--muted); font-family: var(--f-body); font-style: italic }
-.grp-h { margin: 22px 0 6px; padding: 10px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); border-left: 5px solid var(--line); scroll-margin-top: 12px }
+.ids .gnote { flex: 1 1 100%; color: var(--muted); font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer }
+.ids .gnote.open { white-space: normal }
+.grp-h { margin: 12px 0 6px; padding: 9px 12px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); border-left: 5px solid var(--line-2) }
 .grp-h[data-c="full"] { border-left-color: var(--ok) } .grp-h[data-c="part"] { border-left-color: var(--warn) } .grp-h[data-c="bad"] { border-left-color: var(--bad) }
-.grp-h h3 { font: 700 15.5px/1.3 var(--f-display); margin: 0 }
-.grp-h .gm { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: 12.5px; color: var(--muted) }
+.grp-h h3 { font: 700 14.5px/1.3 var(--f-display); margin: 0; display: flex; align-items: center }
+.grp-h .gm { display: flex; flex-wrap: wrap; gap: 3px 12px; margin-top: 3px; font-size: 12px; color: var(--muted); padding-left: 18px }
 .grp-h .gm b { color: var(--fg) }
 .grp-h .gc { font-weight: 700; color: var(--fg) }
-.issues { margin: 14px 0 0 } .issues > summary { cursor: pointer; font: 700 15px var(--f-display); padding: 10px 12px; border-radius: 10px; background: var(--warn-soft); list-style-position: inside }
-.issue { border: 1px solid var(--line); border-left: 5px solid var(--warn); border-radius: 10px; padding: 10px 12px; margin-top: 8px; background: var(--surface); display: grid; gap: 6px }
+.issues { margin: 10px 0 0 } .issues > summary { cursor: pointer; font: 700 13px var(--f-display); padding: 9px 12px; border-radius: var(--r); background: var(--warn-soft); border: 1px solid color-mix(in srgb, var(--warn) 25%, var(--line)); list-style-position: inside }
+.issue { border: 1px solid var(--line); border-left: 5px solid var(--warn); border-radius: var(--r); padding: 10px 12px; margin-top: 8px; background: var(--surface); display: grid; gap: 6px }
 .issue[data-s="sent"] { border-left-color: var(--accent) } .issue[data-s="done"] { border-left-color: var(--ok); opacity: .8 }
-.issue h4 { margin: 0; font: 700 14.5px var(--f-display) } .issue p { margin: 0; font-size: 13.5px } .issue .todo { color: var(--muted) }
+.issue h4 { margin: 0; font: 700 14px var(--f-display) } .issue p { margin: 0; font-size: 13.5px } .issue .todo { color: var(--muted) }
 .issue .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
-.issue select, .issue textarea { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 8px; padding: 6px 8px; font: 14px var(--f-body) }
-.issue textarea { flex: 1 1 240px; min-height: 36px; resize: vertical }
+.issue select, .issue textarea { border: 1px solid var(--line-2); background: var(--surface); color: var(--fg); border-radius: 10px; padding: 8px; font: 15px var(--f-body) }
+.issue textarea { flex: 1 1 240px; min-height: 40px; resize: vertical }
 .issue .w { font: 12px var(--f-mono); color: var(--muted) }
 .issue-lg { margin: 10px 2px 0; font-size: 12.5px; color: var(--muted) }
 /* accounts (acct.js) and admin (admin.js) */
@@ -170,7 +214,7 @@ body[data-lock="1"] > *:not(#lock):not(.toast):not(dialog) { display: none !impo
 .adm-dlg .ck { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--fg) }
 .adm-dlg .ck input { width: 18px; height: 18px; accent-color: var(--accent) }
 .adm-dlg textarea { border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 9px; padding: 9px; font: 14px var(--f-mono); min-height: 110px }
-.phs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex: 1 1 100% }
+.phs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex: 0 1 auto }
 .ph { width: 56px; height: 56px; border: 1px solid var(--line); border-radius: 8px; padding: 0; overflow: hidden; background: var(--surface-2); cursor: zoom-in; display: grid; place-items: center }
 .ph img { width: 100%; height: 100%; object-fit: cover }
 /* act: picker, on-screen preview of A4 pages, offscreen source pages for the PDF */
@@ -219,61 +263,6 @@ body.av-open { overflow: hidden }
   .a-slot { width: auto !important; height: auto !important; box-shadow: none; break-after: page }
   .a-slot .a-page { transform: none !important }
 }
-.tools { display: contents }
-/* sections */
-.fdlg form { padding: 16px; display: grid; gap: 10px; min-width: min(88vw, 420px) } .fdt { font: 700 16px var(--f-display) }
-.fdlg label { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted) } .fdlg input { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 9px; padding: 9px 10px; font: 15px var(--f-body) }
-.fdb { display: flex; gap: 8px; justify-content: flex-end }
-.mainnav { display: flex; gap: 6px; margin-top: 14px; overflow-x: auto; scrollbar-width: none }
-.mainnav::-webkit-scrollbar { display: none }
-.mainnav button { flex: none; border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 99px; padding: 9px 14px; font: 600 14px var(--f-body); cursor: pointer; white-space: nowrap }
-.mainnav button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg) }
-.view { display: none }
-body[data-view="tehvil"] .bar, body[data-view="tehvil"] #list, body[data-view="sifaris"] .bar, body[data-view="sifaris"] #list, body[data-view="novbe"] .bar, body[data-view="novbe"] #list, body[data-view="admin"] .bar, body[data-view="admin"] #list, body:not([data-view="qebul"]) #issuesBox { display: none }
-body[data-view="tehvil"] #tehvilView, body[data-view="sifaris"] #orderView, body[data-view="novbe"] #rotaView, body[data-view="admin"] #adminView { display: block; padding-bottom: 60px }
-.card.rcfg { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin: 6px 0 14px } .rcfg h3 { margin: 0 0 10px; font: 700 16px var(--f-display) }
-.rnames { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px }
-.rnames input, .rtime input, .rrow select { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 9px; padding: 9px 10px; font: 15px var(--f-body); min-width: 0 }
-.rsign { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin-top: 10px } .rsign label { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted) }
-.rsign input { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 9px; padding: 9px 10px; font: 15px var(--f-body); min-width: 0 }
-.rtime { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 10px; font-size: 13px; color: var(--muted) } .rtime label { display: inline-flex; gap: 6px; align-items: center }
-.rweek { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: center; margin-bottom: 10px; font-size: 15px } .rweek .tool { min-width: 52px; font-size: 18px }
-.rtable { display: grid; gap: 6px }
-.rrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(120px, 42%) 22px; gap: 8px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px }
-.rrow.now { border-color: var(--accent); background: color-mix(in srgb, var(--accent-soft) 50%, var(--surface)) }
-.rday b { display: block; font-size: 14.5px } .rday span { font: 12px var(--f-mono); color: var(--muted) } .rrow select { width: 100%; font-weight: 600 } .rman { text-align: center }
-.rcount { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13.5px; margin: 12px 2px } .rtools { display: flex; flex-wrap: wrap; gap: 8px }
-.sbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); box-shadow: var(--shadow); margin-bottom: 14px }
-.sbar .wrap { padding-block: 12px; display: grid; gap: 10px }
-.sbar .wrap > *, .sbar .filters { min-width: 0 }
-.sbar .tools { display: flex; gap: 8px; flex-wrap: wrap }
-.cnt2 { display: flex; align-items: center; gap: 8px; font: 14px var(--f-mono) } .cnt2 b { font-size: 17px } .cnt2 .tool { min-width: 40px; font-weight: 700 } .cnt2 .tool:disabled { opacity: .4 }
-.tstat { font-size: 12.5px; font-weight: 600 }
-.ocart { display: flex; flex-wrap: wrap; gap: 8px 14px; justify-content: space-between; align-items: center; font-size: 14px }
-.ogrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px }
-.ocard { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px; align-content: start }
-.ocard.in { border-color: var(--accent); background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface)) }
-.oimg { width: 96px; height: 84px; background: #fff; border: 1px solid var(--line); border-radius: 8px; display: grid; place-items: center; overflow: hidden; cursor: zoom-in }
-.oimg img { max-width: 100%; max-height: 100%; object-fit: contain } .oimg span { font-size: 11px; color: var(--muted) }
-.ot { font-weight: 600; font-size: 14px; line-height: 1.3 } .osub { color: var(--muted); font-size: 12px }
-.ometa { display: flex; justify-content: space-between; gap: 8px; font: 12.5px var(--f-mono); color: var(--muted); margin: 4px 0 6px } .ometa b { color: var(--fg) }
-.oline { display: grid; grid-template-columns: minmax(0, 1fr) 72px 36px; gap: 6px; margin-bottom: 6px }
-.oline input, .onote { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 8px; padding: 7px 8px; font: 14px var(--f-body); min-width: 0; width: 100% }
-.onote { font-size: 13px; margin-bottom: 6px }
-.oacts { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center } .oq { font-size: 12.5px; color: var(--muted) } .oq b { color: var(--fg) }
-@media (max-width: 680px) { .ogrid { grid-template-columns: 1fr } }
-@media (max-width: 680px) {
-  .bar .wrap > *, .filters { min-width: 0 }
-  .tools { display: flex; gap: 8px; overflow-x: auto; flex: 1 1 100%; min-width: 0; width: calc(100% + 32px); margin: 0 -16px; padding: 0 16px 2px; scrollbar-width: none }
-  .tools::-webkit-scrollbar { display: none }
-  .tools .tool { flex: none; white-space: nowrap }
-  .item { grid-template-columns: 72px minmax(0, 1fr) }
-  .thumb { width: 72px; height: 62px }
-  .right { grid-column: 1 / -1; justify-items: stretch; min-width: 0; grid-template-columns: 1fr auto; align-items: center }
-  .price { text-align: left }
-  .extra { grid-column: 1 / -1 }
-  .saveinfo { margin-left: 0; width: 100% }
-}
 /* barcode scanner */
 #scanDlg { width: min(94vw, 520px) }
 .scan-cam { position: relative; background: #000; aspect-ratio: 4 / 3; overflow: hidden }
@@ -298,59 +287,163 @@ body[data-view="tehvil"] #tehvilView, body[data-view="sifaris"] #orderView, body
 .scan-mode { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; color: var(--muted); cursor: pointer }
 .scan-mode b { color: var(--fg) }
 .scan-mode input { margin-top: 2px; accent-color: var(--accent); width: 18px; height: 18px; flex: none }
-.cnt { display: flex; align-items: center; gap: 8px; flex: 1 1 100%; font: 13px var(--f-mono) }
-.cnt b { font-size: 16px }
-.cnt .tool { min-width: 44px; font-weight: 700 }
-.cnt .tool:disabled { opacity: .4 }
-.cnt .bar { flex: 1; height: 6px; border-radius: 9px; background: var(--surface-2); overflow: hidden }
-.cnt .bar i { display: block; height: 100%; background: var(--ok) }
 .scan-hist { display: grid; gap: 2px; max-height: 150px; overflow: auto; border-top: 1px solid var(--line); padding-top: 8px }
 .hist-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; font-size: 12.5px }
 .hist-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted) }
 #scanTorch[aria-pressed="true"] { background: var(--warn-soft) }
 #scanDlg { max-height: 94vh; overflow: auto }
 @media (prefers-reduced-motion: no-preference) { .item { transition: background .15s, border-color .15s } }
+/* sections */
+.fdlg form { padding: 16px; display: grid; gap: 10px; min-width: min(88vw, 420px) } .fdt { font: 700 16px var(--f-display) }
+.fdlg label { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted) } .fdlg input { border: 1px solid var(--line-2); background: var(--surface); color: var(--fg); border-radius: 10px; padding: 9px 10px; font: 15px var(--f-body) }
+.fdb { display: flex; gap: 8px; justify-content: flex-end }
+.view { display: none }
+body[data-view="tehvil"] .bar, body[data-view="tehvil"] #list, body[data-view="sifaris"] .bar, body[data-view="sifaris"] #list, body[data-view="admin"] .bar, body[data-view="admin"] #list, body:not([data-view="qebul"]) #issuesBox { display: none }
+body[data-view="tehvil"] #tehvilView, body[data-view="sifaris"] #orderView, body[data-view="admin"] #adminView { display: block; padding-bottom: 40px }
+.abpanel .acct { margin: 0 } .abpanel .acct-u { color: var(--navy-mute) }
+.tstat { font-size: 12.5px; font-weight: 700 }
+.tright { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end }
+/* folders */
+.fold-btn { display: flex; align-items: center; gap: 10px; min-width: 0; border: 0; background: none; color: inherit; padding: 4px 6px 4px 0; cursor: pointer; text-align: left; border-radius: 10px; font: inherit }
+.fold-btn .chev { color: var(--navy-mute); font-size: 11px; flex: none }
+.fold-l { display: grid; gap: 6px; max-height: 60vh; overflow: auto }
+.fold { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: var(--surface); cursor: pointer; text-align: left; color: var(--fg); font: inherit; width: 100% }
+.fold[aria-current="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface)) }
+.fold .fi { width: 40px; height: 40px; border-radius: 10px; background: var(--surface-2); display: grid; place-items: center; font-size: 20px }
+.fold b { display: block; font-size: 15px } .fold small { display: block; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.fold em { font: normal 600 11.5px var(--f-body); color: var(--accent-2) }
+/* sifariş: one dense row per product */
+.ocart { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: space-between; align-items: center; font-size: 13px }
+.ogrid { display: grid; gap: 6px; padding-top: 8px }
+.ocard { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 4px 12px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--line-2); border-radius: var(--r); padding: 9px 10px; align-content: start }
+.ocard.in { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent-soft) 40%, var(--surface)) }
+.oimg { width: 56px; height: 50px; background: #fff; border: 1px solid var(--line); border-radius: 8px; display: grid; place-items: center; overflow: hidden; cursor: zoom-in; padding: 3px }
+.oimg img { max-width: 100%; max-height: 100%; object-fit: contain } .oimg span { font-size: 10px; color: var(--muted); text-align: center }
+.obody { min-width: 0 }
+.ot { font-weight: 650; font-size: 14.5px; line-height: 1.3 } .osub { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.ometa { display: flex; justify-content: space-between; gap: 8px; font: 11.5px var(--f-mono); color: var(--muted); margin: 3px 0 6px } .ometa b { color: var(--fg) }
+.oline { display: grid; grid-template-columns: minmax(0, 1fr) auto 42px; gap: 6px; margin-bottom: 6px; align-items: center }
+.oline > input, .onote { border: 1px solid var(--line-2); background: var(--surface); color: var(--fg); border-radius: 10px; padding: 8px 10px; font: 15px var(--f-body); min-width: 0; width: 100%; min-height: 42px }
+.oline > .tool { min-height: 42px; padding: 0 }
+.onote { margin-bottom: 6px }
+.oacts { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center } .oq { font-size: 12.5px; color: var(--muted) } .oq b { color: var(--fg) }
+@media (min-width: 900px) { .ogrid { grid-template-columns: 1fr 1fr } }
+/* admin PDF import preview */
+.pdf-t td input[type=checkbox] { width: 20px; min-width: 0; height: 20px; accent-color: var(--accent) }
+.pdf-t td input[data-f="part"] { min-width: 110px } .pdf-t td input[data-f="en"] { min-width: 220px }
+.pdf-t td input[type=number] { width: 70px; min-width: 60px }
+.pdf-t tr.off td { opacity: .45 }
+.pdf-t img { width: 40px; height: 34px; object-fit: contain; background: #fff; border-radius: 4px }
+
+/* ---- barcode: quick quantity after one scan */
+.qp { display: grid; gap: 10px; border: 2px solid var(--accent); border-radius: 14px; padding: 12px; background: color-mix(in srgb, var(--accent-soft) 35%, var(--surface)) }
+.qp-h { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 10px; align-items: center }
+.qp-h img { width: 52px; height: 46px; object-fit: contain; background: #fff; border-radius: 8px; border: 1px solid var(--line) }
+.qp-h b { display: block; font-size: 15px; line-height: 1.25 } .qp-h small { display: block; font: 12px var(--f-mono); color: var(--muted); margin-top: 2px }
+.qp-n { display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; gap: 8px; align-items: stretch }
+.qp-n button { border: 1px solid var(--line-2); background: var(--surface); color: var(--fg); border-radius: 12px; font: 700 24px var(--f-body); cursor: pointer; min-height: 56px }
+.qp-n input { width: 100%; min-width: 0; border: 2px solid var(--fg); border-radius: 12px; background: var(--surface); color: var(--fg); text-align: center; font: 700 28px var(--f-mono); padding: 0; -moz-appearance: textfield; appearance: textfield }
+.qp-n input::-webkit-inner-spin-button, .qp-n input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0 }
+.qp-of { text-align: center; font: 13px var(--f-mono); color: var(--muted) }
+.qp-chips { display: flex; gap: 6px; flex-wrap: wrap } .qp-chips button { flex: 1 1 0; min-height: 40px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface); color: var(--fg); font: 700 14px var(--f-body); cursor: pointer }
+.qp-go { display: flex; gap: 8px } .qp-go .tool { flex: 1; min-height: 48px; font-size: 15px }
+.scan-opts { display: flex; flex-wrap: wrap; gap: 6px 14px }
+#scanDlg.qp-on .scan-cam { aspect-ratio: 16 / 5 } #scanDlg.qp-on .scan-cam .aim { inset: 12% 10% }
+.oline .step input { width: 48px }
+.scan-pick { display: grid; gap: 6px } .scan-pick button { text-align: left; border: 1px solid var(--line-2); background: var(--surface); color: var(--fg); border-radius: 10px; padding: 10px; font: 600 13.5px var(--f-body); cursor: pointer; display: grid; gap: 2px } .scan-pick small { font: 12px var(--f-mono); color: var(--muted) }
+.scan-pick button.sug { border-color: var(--accent) }
+
+/* ---- phones */
+@media (max-width: 760px) {
+  .wrap { padding-left: max(10px, env(safe-area-inset-left, 0px)); padding-right: max(10px, env(safe-area-inset-right, 0px)) }
+  .appbar { position: relative; top: 0 }
+  :root { --abh: 0px !important; --bnh: 62px }
+  .ab-row { min-height: 50px; gap: 6px }
+  .appbar .saveinfo { font-size: 0; gap: 0; padding: 8px } .appbar .saveinfo::before { width: 10px; height: 10px }
+  .mainnav { position: fixed; z-index: 9; left: 0; right: 0; bottom: 0; margin: 0; border-radius: 0; padding: 4px max(6px, env(safe-area-inset-left, 0px)) calc(4px + env(safe-area-inset-bottom, 0px)); background: color-mix(in srgb, var(--surface) 96%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px -14px rgba(28,40,65,.4); gap: 2px }
+  .mainnav button { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 1px; padding: 6px 2px; min-height: 52px; color: var(--muted); font-size: 11px; line-height: 1.15; white-space: normal; text-align: center; border-radius: 10px }
+  .mainnav button .ni { font-size: 19px; line-height: 1 }
+  .mainnav button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-2); box-shadow: none }
+  body { padding-bottom: calc(var(--bnh) + env(safe-area-inset-bottom, 0px)) }
+  .morebtn { display: inline-flex }
+  .bar:not(.open) .more, .sbar:not(.open) .more { display: none }
+  .stats { flex-wrap: nowrap; flex-direction: column; align-items: stretch; gap: 6px }
+  .prog { flex: none }
+  .tools .tool { flex: 1 1 auto }
+  .item { grid-template-columns: 48px minmax(0, 1fr); gap: 6px 10px; padding: 8px }
+  .thumb { width: 48px; height: 44px }
+  .right { grid-column: 1 / -1; justify-items: stretch; min-width: 0; grid-template-columns: auto 1fr; align-items: center; gap: 8px }
+  .right .st { justify-self: end }
+  .right:has(.tright) { grid-template-columns: 1fr; gap: 6px }
+  .tright { justify-self: stretch; justify-content: space-between; flex-wrap: nowrap; gap: 6px }
+  .tright .step input { width: 50px } .tright .step button { min-width: 40px }
+  .tof { font: 12px var(--f-mono); color: var(--muted); white-space: nowrap; margin-right: auto }
+  .price { text-align: left } .price .tot { font-size: 13px }
+  .st button { padding: 0 10px; min-height: 42px }
+  .extra { grid-column: 1 / -1 }
+  .ocard { grid-template-columns: 48px minmax(0, 1fr); padding: 8px } .oimg { width: 48px; height: 44px }
+  .doc-h { margin-top: 10px }
+}
+@media (max-width: 380px) { .st button { padding: 0 7px; font-size: 12.5px } }
+
+/* ---- typing on a phone (keyboard open): only the list and the focused row */
+body.kb .appbar, body.kb .mainnav, body.kb .note-banner, body.kb #issuesBox { display: none !important }
+body.kb { padding-bottom: 0 }
+body.kb .bar, body.kb .sbar { position: static }
+body.kb .bar:focus-within, body.kb .sbar:focus-within { position: sticky; top: 0 }
+body.kb .bar .stats, body.kb .sbar .stats, body.kb .bar .more, body.kb .sbar .more, body.kb .ocart { display: none !important }
+.kbstrip { position: fixed; left: 0; right: 0; top: 0; z-index: 40; display: flex; align-items: center; gap: 10px; padding: 7px 10px; background: var(--navy); color: #fff; box-shadow: 0 6px 16px -8px rgba(0,0,0,.5); will-change: transform }
+.kbstrip div { min-width: 0; flex: 1; display: grid; line-height: 1.2 }
+.kbstrip b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis } .kbstrip small { font: 12px var(--f-mono); color: var(--navy-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.kbstrip button { flex: none; border: 0; background: var(--accent); color: #fff; border-radius: 9px; padding: 0 14px; min-height: 36px; font: 700 13.5px var(--f-body); cursor: pointer }
+@media (prefers-reduced-motion: no-preference) { .item, .ocard { transition: background .15s, border-color .15s } }
 </style>
-
-<header class="top wrap">
-  <div class="eyebrow" id="eyebrow">Popeyes · Tarqovu filialı · Nizami küç. 62A</div><div class="acct" id="acct"></div>
-  <h1 id="pageTitle">Tarqovu avadanlıq yoxlaması</h1>
-  <p class="sub" id="pageSub">Franke layihəsi 693107. <b>Sifariş 9152632</b> (14.07.2026, gəliş 12.10.2026) və <b>Təklif 9150395</b> (26.05.2026). Hər sətri yoxlayıb statusunu qeyd edin.</p>
-  <nav class="mainnav" id="mainNav" aria-label="Bölmələr"><button type="button" data-s="qebul" aria-pressed="true">📦 Franke qəbul</button><button type="button" data-s="tehvil" aria-pressed="false">🏪 Restoran təhvili</button><button type="button" data-s="sifaris" aria-pressed="false">🧾 Sifariş</button><button type="button" data-s="novbe" aria-pressed="false">🗓️ Növbə</button></nav>
-  <div id="storeNote" class="note-banner" hidden></div>
+<header class="appbar" id="appbar">
+  <div class="ab-row wrap">
+    <button class="fold-btn" id="foldBtn" type="button" aria-label="Qovluqlar"><span class="logo">P</span><span class="bt"><span class="eyebrow" id="eyebrow">Fəvvarələr Meydanı</span><h1 id="pageTitle">Avadanlıq yoxlaması</h1></span><span class="chev">▾</span></button>
+    <nav class="mainnav" id="mainNav" aria-label="Bölmələr"><button type="button" data-s="qebul" aria-pressed="true"><span class="ni">📦</span><span>Franke qəbul</span></button><button type="button" data-s="tehvil" aria-pressed="false"><span class="ni">🏪</span><span>Restoran təhvili</span></button><button type="button" data-s="sifaris" aria-pressed="false"><span class="ni">🧾</span><span>Sifariş</span></button></nav>
+    <div class="ab-act"><button class="saveinfo" id="saveInfo" type="button">Yüklənir…</button><button class="ab-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="abPanel" aria-label="Məlumat və hesab">☰</button></div>
+  </div>
+  <div class="abpanel" id="abPanel" hidden><div class="wrap"><p class="sub" id="pageSub"></p><div class="acct" id="acct"></div></div></div>
 </header>
+<div id="storeNote" class="note-banner" hidden></div>
 
-<div class="bar"><div class="wrap">
+<div class="bar" id="qBar"><div class="wrap">
+  <div class="brow">
+    <input type="search" id="q" placeholder="Axtar: ad, kod, model…" aria-label="Axtar" enterkeyhint="search">
+    <button class="tool primary" id="scanBtn" type="button">📷 Skan</button>
+    <button class="tool morebtn" type="button" aria-expanded="false">Filtr ▾</button>
+  </div>
   <div class="stats">
     <div class="prog">
-      <div class="lbl"><span>Yoxlanılıb: <b id="pDone">0</b> / <b id="pAll">0</b> sətir</span><span>Gələn dəyər: <b id="pVal">0</b></span></div>
+      <div class="lbl"><span>Yoxlanılıb <b id="pDone">0</b> / <b id="pAll">0</b></span><span>Gələn: <b id="pVal">0</b></span></div>
       <div class="track" id="track"><i class="s-ok"></i><i class="s-miss"></i><i class="s-dmg"></i></div>
     </div>
     <div class="counts" id="counts"></div>
   </div>
-  <div class="filters">
-    <div class="seg" id="srcSeg" role="group" aria-label="Sənəd">
-      <button data-v="all" aria-pressed="true">Hamısı</button>
-      <button data-v="order" aria-pressed="false">Sifariş</button>
-      <button data-v="quote" aria-pressed="false">Təklif</button>
-      <button data-v="inv" aria-pressed="false">Qaimə</button>
+  <div class="more">
+    <div class="filters">
+      <div class="seg" id="srcSeg" role="group" aria-label="Sənəd">
+        <button data-v="all" aria-pressed="true">Hamısı</button>
+        <button data-v="order" aria-pressed="false">Sifariş</button>
+        <button data-v="quote" aria-pressed="false">Təklif</button>
+        <button data-v="inv" aria-pressed="false">Qaimə</button>
+      </div>
+      <div class="seg" id="modeSeg" role="group" aria-label="Görünüş">
+        <button data-v="doc" aria-pressed="true">📄 Sənəd</button>
+        <button data-v="grp" aria-pressed="false">🧩 Avadanlıq</button>
+      </div>
+      <select id="secSel" aria-label="Bölmə"></select>
     </div>
-    <div class="seg" id="modeSeg" role="group" aria-label="Görünüş">
-      <button data-v="doc" aria-pressed="true">📄 Sənədə görə</button>
-      <button data-v="grp" aria-pressed="false">🧩 Avadanlığa görə</button>
-    </div>
-    <select id="secSel" aria-label="Bölmə"></select>
-    <input type="search" id="q" placeholder="Axtar: ad, kod, model…" aria-label="Axtar">
     <div class="tools">
-    <button class="tool primary" id="scanBtn" type="button">📷 Barkod skan et</button>
-    <button class="tool" id="resumeBtn" type="button">Qaldığım yerə keç</button>
-    <button class="tool" id="saveBtn" type="button">Yadda saxla</button>
-    <button class="tool primary" id="xlsBtn" type="button">Excel-ə yüklə</button>
-    <button class="tool" id="copyBtn" type="button">Problemləri kopyala</button>
-    <button class="tool" id="actBtn" type="button">📄 Akt</button>
-    <button class="tool" id="whoBtn" type="button">👤</button>
+      <button class="tool primary" id="xlsBtn" type="button">⬇️ Excel</button>
+      <button class="tool" id="actBtn" type="button">📄 Akt (PDF)</button>
+      <button class="tool" id="copyBtn" type="button">📋 Problemlər</button>
+      <button class="tool" id="resumeBtn" type="button">⤵ Qaldığım yer</button>
+      <button class="tool" id="foldAllBtn" type="button">↕ Qrupları yığ/aç</button>
+      <button class="tool" id="saveBtn" type="button">💾 Yadda saxla</button>
+      <button class="tool" id="whoBtn" type="button">👤</button>
     </div>
-    <span class="saveinfo" id="saveInfo">Yüklənir…</span>
   </div>
 </div></div>
 
@@ -358,16 +451,16 @@ body[data-view="tehvil"] #tehvilView, body[data-view="sifaris"] #orderView, body
 <main class="wrap" id="list"></main>
 <section id="tehvilView" class="view"></section>
 <section id="orderView" class="view"></section>
-<section id="rotaView" class="view"></section>
 <section id="adminView" class="view"></section>
+<div class="kbstrip" id="kbStrip" hidden><div><b id="kbName"></b><small id="kbCode"></small></div><button type="button" id="kbDone">✓ Bitdi</button></div>
 
 <dialog id="dlg"><div class="big"><img id="dlgImg" alt=""></div><div class="cap"><div><p id="dlgAz" style="font-weight:600"></p><p id="dlgEn" style="color:var(--muted);font-size:13px"></p></div><div style="display:flex;gap:6px"><button class="tool" id="dlgDel" type="button" hidden>Sil</button><button class="tool" id="dlgClose" type="button">Bağla</button></div></div></dialog>
 <dialog id="scanDlg" aria-label="Barkod skaneri">
   <div class="scan-cam" id="scanCam"><video id="scanVid" playsinline muted></video><div class="aim"></div><input type="range" id="scanZoom" class="zoom" hidden aria-label="Yaxınlaşdır"><div class="msg" id="scanMsg">Kamera açılır…</div></div>
   <div class="scan-body">
-    <div class="scan-row"><input id="scanIn" inputmode="text" autocomplete="off" placeholder="Kodu əl ilə yazın və ya USB skanerlə oxudun" aria-label="Barkod"><button class="tool primary" id="scanGo" type="button">Tap</button></div>
-    <label class="scan-mode"><input type="checkbox" id="scanCount"> <span><b>Say rejimi</b> · hər skan edilən qutu +1 ədəd, sifariş sayı dolanda "Gəldi" olur</span></label>
+    <div class="scan-row"><input id="scanIn" inputmode="text" autocomplete="off" placeholder="Kodu yazın və ya USB skanerlə oxudun" aria-label="Barkod" enterkeyhint="go"><button class="tool primary" id="scanGo" type="button">Tap</button></div>
     <div class="scan-res" id="scanRes"></div>
+    <div class="scan-opts"><label class="scan-mode"><input type="checkbox" id="scanCont"> <span><b>Ardıcıl skan</b> · təsdiqdən sonra kamera növbəti mal üçün açıq qalır</span></label><label class="scan-mode"><input type="checkbox" id="scanSound"> <span><b>🔊 Səs və titrəmə</b></span></label></div>
     <div class="scan-hist" id="scanHist" hidden></div>
     <div class="scan-row"><button class="tool" id="scanTorch" type="button" hidden aria-pressed="false">🔦 İşıq</button><button class="tool" id="scanCamBtn" type="button" hidden>🔄 Kamera</button><span style="flex:1"></span><button class="tool" id="scanClose" type="button">Bağla</button></div>
   </div>
@@ -473,7 +566,8 @@ function renderStats() {
     if (s === "ok") val += it.total;
     if (s === "miss") val += Math.min(it.qty, Number(state[it.k].r) || 0) * it.unit; }
   $("pDone").textContent = items.length - c.none; $("pAll").textContent = items.length;
-  $("pVal").textContent = money(val) + " / " + money(total);
+  if (total) $("pVal").textContent = money(val) + " / " + money(total);
+  else { const q = items.reduce((a, it) => a + it.qty, 0); $("pVal").textContent = num(items.reduce((a, it) => a + gotCount(it), 0)) + " / " + num(q) + " ədəd"; }
   const t = $("track").children; ["ok","miss","dmg"].forEach((s, i) => t[i].style.width = (c[s] / (items.length || 1) * 100) + "%");
   const box = $("counts"); box.textContent = "";
   [["all","Hamısı",items.length,"var(--fg)"],["none","Yoxlanmayıb",c.none,ST.none.c],["ok","Gəldi",c.ok,ST.ok.c],["miss","Çatışmır",c.miss,ST.miss.c],["dmg","Zədəli",c.dmg,ST.dmg.c]].forEach(([v,t,n,col]) => {
@@ -491,32 +585,33 @@ function matches(it) {
   if (view.sec !== "all" && it.sec !== view.sec) return false;
   if (view.tir && it.tir !== view.tir) return false;
   if (view.st !== "all" && (isFee(it) || status(it.k) !== view.st)) return false;
-  if (view.q) { const h = (it.az + " " + it.en + " " + it.part + " " + it.spec + " " + (SEC_AZ[it.sec]||"") + " " + (state[it.k]?.bc || []).join(" ") + (it.tir ? " tır" + it.tir + " pkg " + it.pkg : "") + " " + (INV[it.k] ? INV[it.k].inv + " " + INV[it.k].code : "") + " " + (GRP_OF[it.k] ? GRP_OF[it.k].g.t : "")).toLowerCase(); if (!view.q.toLowerCase().split(/\s+/).every(w => h.includes(w))) return false; }
+  if (view.q) { const h = (it.az + " " + it.en + " " + it.part + " " + it.spec + " " + (SEC_AZ[it.sec]||"") + " " + (state[it.k]?.bc || []).join(" ") + (it.tir ? " tır" + it.tir : "") + (it.pkg ? " pkg " + it.pkg : "") + " " + (INV[it.k] ? INV[it.k].inv + " " + INV[it.k].code : "") + " " + (GRP_OF[it.k] ? GRP_OF[it.k].g.t : "")).toLowerCase(); if (!view.q.toLowerCase().split(/\s+/).every(w => h.includes(w))) return false; }
   return true;
 }
 
 function itemEl(it, inGroup) {
-  const el = document.createElement("article"); el.className = "item" + (isFee(it) ? " fee" : ""); el.dataset.k = it.k;
+  const el = document.createElement("article"); el.className = "item" + (isFee(it) ? " fee" : ""); el.dataset.k = it.k; el.dataset.code = it.part || "";
   const s = status(it.k); if (!isFee(it)) el.dataset.s = s;
   const th = document.createElement("div"); th.className = "thumb";
   if (IMG[it.k]) { const im = document.createElement("img"); im.src = IMG[it.k]; im.alt = it.en; im.loading = "lazy"; th.append(im); th.onclick = () => openImg(it); th.tabIndex = 0; th.onkeydown = e => { if (e.key === "Enter") openImg(it); }; }
   else { th.classList.add("none"); th.textContent = isFee(it) ? "Ödəniş" : "Şəkil yoxdur"; }
   const info = document.createElement("div"); info.className = "info";
   info.innerHTML = '<p class="az"></p><p class="en"></p><p class="spec"></p><div class="ids"></div>';
-  info.querySelector(".az").textContent = it.az; info.querySelector(".en").textContent = it.en;
-  const sp = info.querySelector(".spec"); if (it.spec) sp.textContent = it.spec; else sp.remove();
+  info.querySelector(".az").textContent = it.az; if (it.en && it.en !== it.az) info.querySelector(".en").textContent = it.en; else info.querySelector(".en").remove();
+  const sp = info.querySelector(".spec"); if (it.spec) { sp.textContent = it.spec; sp.title = "Toxunun: tam mətn"; sp.onclick = () => sp.classList.toggle("open"); } else sp.remove();
   const ids = info.querySelector(".ids");
   [["Sətir", it.line], ["Kod", it.part], ["Səh.", it.page]].filter(x => x[1] !== "" && x[1] != null).forEach(([a,b]) => { const x = document.createElement("span"); x.append(a + " "); const bb = document.createElement("b"); bb.textContent = b; x.append(bb); ids.append(x); });
   const iv = INV[it.k]; if (iv && (iv.code || LEGACY)) { const x = document.createElement("span"); x.className = "inv"; x.innerHTML = "Qaimə <b></b> · Sistem kodu <b></b>"; x.children[0].textContent = iv.inv.replace(/(-0)+$/, "") || "—"; x.children[1].textContent = iv.code || "—"; ids.append(x); }
   else if (!isFee(it) && LEGACY) { const x = document.createElement("span"); x.textContent = "Qaimədə yoxdur"; ids.append(x); }
   grpChips(it, ids, inGroup);
   if (it.tir) { const t = document.createElement("span"); t.className = "tir"; t.textContent = "🚚 " + it.tir + "-cü tır · PKG " + it.pkg; ids.append(t); }
+  else if (it.pkg) { const t = document.createElement("span"); t.className = "tir"; t.textContent = "📦 PKG " + it.pkg; ids.append(t); }
   const stw = state[it.k] || {}; if (stw.at && (stw.s || stw.n || (stw.ph || []).length)) { const w = document.createElement("span"); w.className = "who"; w.textContent = "👤 " + (stw.by || "naməlum") + " · " + fmtAt(stw.at); ids.append(w); }
   const right = document.createElement("div"); right.className = "right";
   const pr = document.createElement("div"); pr.className = "price";
   pr.innerHTML = '<div class="tot"></div><div class="calc"></div>';
-  pr.querySelector(".tot").textContent = money(it.total);
-  pr.querySelector(".calc").textContent = num(it.qty) + " " + UOM(it.uom) + " × " + money(it.unit);
+  if (it.total || it.unit) { pr.querySelector(".tot").textContent = money(it.total); pr.querySelector(".calc").textContent = num(it.qty) + " " + UOM(it.uom) + " × " + money(it.unit); }
+  else { pr.querySelector(".tot").textContent = num(it.qty) + " " + UOM(it.uom); pr.querySelector(".calc").remove(); }
   right.append(pr);
   if (isFee(it)) { const f = document.createElement("span"); f.className = "fee-tag"; f.textContent = "Avadanlıq deyil"; right.append(f); }
   else {
@@ -527,7 +622,12 @@ function itemEl(it, inGroup) {
   el.append(th, info, right);
   if (!isFee(it)) {
     const st = state[it.k] || {}; const ex = document.createElement("div"); ex.className = "extra";
-    if (s === "miss") { const l = document.createElement("label"); l.append("Gələn say:"); const n = document.createElement("input"); n.type = "number"; n.min = 0; n.max = it.qty; n.step = 1; n.id = "r-" + it.k; n.value = st.r ?? ""; n.placeholder = "0"; n.onchange = () => patch(it.k, {r: n.value === "" ? null : Math.max(0, Math.min(it.qty, Number(n.value)))}); l.append(n, " / " + num(it.qty)); ex.append(l); }
+    if (s === "miss") { const l = document.createElement("label"); l.append("Gələn say:"); const w = document.createElement("span"); w.className = "step";
+      const n = document.createElement("input"); n.type = "number"; n.inputMode = "numeric"; n.min = 0; n.max = it.qty; n.step = 1; n.id = "r-" + it.k; n.value = st.r ?? ""; n.placeholder = "0";
+      const put = v => { n.value = v; patch(it.k, {r: n.value === "" ? null : Math.max(0, Math.min(it.qty, Number(n.value)))}); }; n.onchange = () => put(n.value);
+      const mi = document.createElement("button"), pl = document.createElement("button"); mi.type = pl.type = "button"; mi.textContent = "−"; pl.textContent = "+"; mi.setAttribute("aria-label", "Bir az"); pl.setAttribute("aria-label", "Bir çox");
+      mi.onclick = () => put(Math.max(0, (Number(n.value) || 0) - 1)); pl.onclick = () => put(Math.min(it.qty, (Number(n.value) || 0) + 1));
+      w.append(mi, n, pl); l.append(w, " / " + num(it.qty)); ex.append(l); }
     if (st.n || s === "miss" || s === "dmg" || el._open) { const ta = document.createElement("textarea"); ta.id = "n-" + it.k; ta.rows = 1; ta.placeholder = "Qeyd: nə çatışmır, hansı zədə…"; ta.value = st.n || ""; ta.onchange = () => patch(it.k, {n: ta.value.trim()}); ex.append(ta); }
     else { const nb = document.createElement("button"); nb.className = "notebtn"; nb.type = "button"; nb.textContent = "+ Qeyd əlavə et"; nb.onclick = () => { nb.remove(); const ta = document.createElement("textarea"); ta.id = "n-" + it.k; ta.rows = 1; ta.placeholder = "Qeyd…"; ta.onchange = () => patch(it.k, {n: ta.value.trim()}); ex.append(ta); ta.focus(); }; ex.append(nb); }
     ex.append(photoStrip(it));
@@ -542,7 +642,7 @@ function grpChips(it, ids, inGroup) {
   b.textContent = inGroup ? (isMain(gm.m) ? "⭐ " : "") + gm.m.role : isMain(gm.m) ? "⭐ Əsas avadanlıq: " + gm.g.t : "🔗 Aid olduğu: " + gm.g.t;
   b.title = "Avadanlıq qrupunu göstər" + (gm.m.basis && gm.m.basis !== "-" ? " · əsas: " + gm.m.basis : "");
   b.onclick = () => showGroup(gm.g.id); ids.append(b);
-  if (gm.m.note) { const n = document.createElement("span"); n.className = "gnote"; n.textContent = gm.m.note + (inGroup && gm.m.basis && gm.m.basis !== "-" ? " (" + gm.m.basis + ")" : ""); ids.append(n); }
+  if (gm.m.note) { const n = document.createElement("span"); n.className = "gnote"; n.onclick = () => n.classList.toggle("open"); n.textContent = gm.m.note + (inGroup && gm.m.basis && gm.m.basis !== "-" ? " (" + gm.m.basis + ")" : ""); ids.append(n); }
 }
 // completeness of one equipment group for any status function: {n, ok, bad, none, c: full|part|bad|none, txt}
 function grpState(g, stOf) {
@@ -557,9 +657,26 @@ window.grpState = grpState;
 function showGroup(id) {
   if (view.mode !== "grp") { view.mode = "grp"; [...$("modeSeg").children].forEach(x => x.setAttribute("aria-pressed", x.dataset.v === "grp")); }
   view = Object.assign(view, {src: "all", sec: "all", st: "all", q: "", tir: 0}); $("q").value = "";
-  [...$("srcSeg").children].forEach(x => x.setAttribute("aria-pressed", x.dataset.v === "all")); fillSec(); renderAll();
+  [...$("srcSeg").children].forEach(x => x.setAttribute("aria-pressed", x.dataset.v === "all")); openKeys(["g:" + id]); fillSec(); renderAll();
   const h = document.getElementById("grp-" + id); if (h) { h.scrollIntoView({behavior: "smooth", block: "start"}); h.classList.add("flash"); setTimeout(() => h.classList.remove("flash"), 1800); }
 }
+// ---- collapsible group headers (remembered on this phone); while searching everything stays open
+const CLOSED = new Set((() => { try { return JSON.parse(localStorage.getItem(lsk("closed")) || "[]"); } catch (e) { return []; } })());
+const saveClosed = () => { try { localStorage.setItem(lsk("closed"), JSON.stringify([...CLOSED])); } catch (e) {} };
+function collapsible(h, key, redraw, force) {
+  const open = force || !CLOSED.has(key); h.classList.add("coll"); h.dataset.key = key; h.setAttribute("role", "button"); h.tabIndex = 0; h.setAttribute("aria-expanded", open);
+  const t = h.querySelector("h2, h3"); if (t) t.insertAdjacentHTML("afterbegin", '<span class="cv" aria-hidden="true">▼</span>');
+  const flip = () => { if (force) return; const y = h.getBoundingClientRect().top; if (CLOSED.has(key)) CLOSED.delete(key); else CLOSED.add(key); saveClosed(); redraw();
+    const n = document.querySelector('.coll[data-key="' + CSS.escape(key) + '"]'); if (n) scrollBy(0, n.getBoundingClientRect().top - y); };
+  h.onclick = e => { if (!e.target.closest("button, a, input, select, textarea")) flip(); };
+  h.onkeydown = e => { if (e.target === h && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); flip(); } };
+  return open;
+}
+function openKeys(keys) { let ch = false; keys.forEach(k => { if (CLOSED.delete(k)) ch = true; }); if (ch) saveClosed(); return ch; }
+const itemKeys = (it, pre = "") => [pre + "d:" + it.src, pre + "s:" + it.src + ":" + it.sec, pre + (GRP_OF[it.k] ? "g:" + GRP_OF[it.k].g.id : "g:loose")];
+// "↕": all open → all closed, otherwise open all (only the headers of the list on screen)
+function toggleAll(box, redraw) { const ks = [...box.querySelectorAll(".coll")].map(h => h.dataset.key); if (!ks.length) return;
+  const anyClosed = ks.some(k => CLOSED.has(k)); ks.forEach(k => anyClosed ? CLOSED.delete(k) : CLOSED.add(k)); saveClosed(); redraw(); toast(anyClosed ? "Bütün qruplar açıldı" : "Qruplar yığıldı"); }
 function renderGroups(list) {
   let any = false;
   for (const g of GRPS) {
@@ -570,11 +687,11 @@ function renderGroups(list) {
     h.innerHTML = '<h3></h3><div class="gm"><span class="gc"></span><span></span><span></span></div>';
     h.querySelector("h3").textContent = g.id + ". " + g.t; const sp = h.querySelectorAll(".gm span");
     sp[0].textContent = r.txt; sp[1].textContent = "📍 " + g.where; sp[2].textContent = its.length + " sətir · " + money(sum);
-    list.append(h);
-    shown.forEach(it => list.append(itemEl(it, true)));
+    const open = collapsible(h, "g:" + g.id, renderList, !!view.q); list.append(h);
+    if (open) shown.forEach(it => list.append(itemEl(it, true)));
   }
   const loose = DATA.filter(it => !GRP_OF[it.k] && !isFee(it) && matches(it));
-  if (loose.length) { any = true; const h = document.createElement("div"); h.className = "grp-h"; h.innerHTML = "<h3>Qrupsuz sətirlər</h3>"; list.append(h); loose.forEach(it => list.append(itemEl(it))); }
+  if (loose.length) { any = true; const h = document.createElement("div"); h.className = "grp-h"; h.innerHTML = "<h3>Qrupsuz sətirlər</h3>"; const open = collapsible(h, "g:loose", renderList, !!view.q); list.append(h); if (open) loose.forEach(it => list.append(itemEl(it))); }
   return any;
 }
 
@@ -588,8 +705,8 @@ function renderList() {
     if (!shown.length) continue; any = true;
     const h = document.createElement("div"); h.className = "doc-h";
     h.innerHTML = '<h2></h2><div class="meta"></div>'; h.querySelector("h2").textContent = SRC[src].t;
-    h.querySelector(".meta").textContent = SRC[src].d + " · " + all.filter(i => !isFee(i)).length + " sətir · cəmi " + money(all.reduce((a, i) => a + i.total, 0));
-    list.append(h);
+    const sumAll = all.reduce((a, i) => a + i.total, 0); h.querySelector(".meta").textContent = SRC[src].d + " · " + all.filter(i => !isFee(i)).length + " sətir · " + (sumAll ? "cəmi " + money(sumAll) : all.reduce((a, i) => a + i.qty, 0) + " ədəd");
+    const dOpen = collapsible(h, "d:" + src, renderList, !!view.q); list.append(h); if (!dOpen) continue;
     const secs = [...new Set(all.map(i => i.sec))];
     for (const sec of secs) {
       const rows = shown.filter(i => i.sec === sec); if (!rows.length) continue;
@@ -597,9 +714,9 @@ function renderList() {
       sh.innerHTML = '<h3></h3><div class="sum"></div>'; const h3 = sh.querySelector("h3"); h3.textContent = SEC_AZ[sec] || sec;
       if (SEC_AZ[sec]) { const en = document.createElement("span"); en.textContent = sec; h3.append(en); }
       const secAll = all.filter(i => i.sec === sec);
-      sh.querySelector(".sum").textContent = secAll.filter(i => !isFee(i) && status(i.k) !== "none").length + "/" + secAll.filter(i => !isFee(i)).length + " · " + money(secAll.reduce((a, i) => a + i.total, 0));
-      list.append(sh);
-      rows.forEach(it => list.append(itemEl(it)));
+      sh.querySelector(".sum").textContent = secAll.filter(i => !isFee(i) && status(i.k) !== "none").length + "/" + secAll.filter(i => !isFee(i)).length + (secAll.some(i => i.total) ? " · " + money(secAll.reduce((a, i) => a + i.total, 0)) : "");
+      const open = collapsible(sh, "s:" + src + ":" + sec, renderList, !!view.q); list.append(sh);
+      if (open) rows.forEach(it => list.append(itemEl(it)));
     }
   }
   if (!any) { const e = document.createElement("p"); e.className = "empty"; e.textContent = DATA.length ? "Bu filtrə uyğun sətir yoxdur." : "Bu restoran üçün hələ heç bir sənəd yüklənməyib. Admin “⚙️ İdarə” bölməsindən Excel faylı ilə malların siyahısını əlavə edə bilər."; list.append(e); }
@@ -640,7 +757,7 @@ let serverPending = false;
 function saveLocal() { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); localStorage.setItem(LS_UNSENT, JSON.stringify([...unsent])); } catch (e) {} }
 function loadLocal() { try { unsent = new Set(JSON.parse(localStorage.getItem(LS_UNSENT) || "[]")); return JSON.parse(localStorage.getItem(LS_KEY) || "{}") || {}; } catch (e) { return {}; } }
 function hhmm() { return new Date().toLocaleTimeString("az", {hour: "2-digit", minute: "2-digit"}); }
-function showNote(msg) { const n = $("storeNote"); n.textContent = msg; n.hidden = !msg; }
+function showNote(msg) { const n = $("storeNote"); n.textContent = msg; n.hidden = !msg; n.title = msg; }
 function updateStatus() {
   const off = !navigator.onLine, n = unsent.size;
   let t;
@@ -649,7 +766,7 @@ function updateStatus() {
   else if (!remote) t = "Ortaq bazaya qoşulur…";
   else if (n || serverPending) t = "Göndərilir…";
   else t = "Ortaq bazada saxlanıldı · " + hhmm();
-  $("saveInfo").textContent = t;
+  const si = $("saveInfo"); si.textContent = t; si.title = t; si.dataset.s = off ? "off" : !remote || n || serverPending ? "wait" : "ok";
   showNote(FIREBASE_CONFIG && off ? "İnternet yoxdur. İşləməyə davam edin: qeydlər bu telefonda saxlanır və internet gələndə avtomatik göndəriləcək. Səhifəni bağlamaq olar." : "");
 }
 function send(k) {
@@ -739,6 +856,7 @@ $("resumeBtn").onclick = () => {
   if (!next) { toast("Bütün sətirlər yoxlanılıb"); return; }
   if (!matches(next)) { view = {src: "all", sec: "all", st: "all", q: "", tir: 0, mode: view.mode}; $("q").value = "";
     [...$("srcSeg").children].forEach(x => x.setAttribute("aria-pressed", x.dataset.v === "all")); fillSec(); renderAll(); }
+  if (openKeys(itemKeys(next))) renderList();
   const el = document.querySelector('.item[data-k="' + next.k + '"]');
   if (el) { el.scrollIntoView({behavior: "smooth", block: "start"}); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1800); }
 };
@@ -793,20 +911,21 @@ $("dlg").onclick = e => { if (e.target === $("dlg")) $("dlg").close(); };
 const ZXING = "zxing.min.js"; // @zxing/library 0.21.3, kept next to the page so the scanner also works offline
 const normCode = s => String(s || "").toUpperCase().replace(/[^0-9A-Z]/g, "");
 const LS_SCAN = "tarqovu-scan";
-let scan = {stream: null, timer: 0, det: null, zx: null, last: "", seenAt: 0, code: "", pick: null, hist: [], cams: [], cam: 0, track: null};
-let scanPrefs = (() => { try { return Object.assign({count: true}, JSON.parse(localStorage.getItem(LS_SCAN) || "{}")); } catch (e) { return {count: true}; } })();
+let scan = {paused: false, stream: null, timer: 0, det: null, zx: null, last: "", seenAt: 0, code: "", pick: null, hist: [], cams: [], cam: 0, track: null};
+// prefs: cont = after "Təsdiq" the camera stays open for the next item; sound = beep + vibration on every read
+let scanPrefs = (() => { try { return Object.assign({cont: true, sound: true}, JSON.parse(localStorage.getItem(LS_SCAN) || "{}")); } catch (e) { return {cont: true, sound: true}; } })();
 function savePrefs() { try { localStorage.setItem(LS_SCAN, JSON.stringify(scanPrefs)); } catch (e) {} }
 function findByCode(raw) {
   const c = normCode(raw); if (!c) return [];
   const eq = DATA.filter(it => !isFee(it));
   const linked = eq.filter(it => (state[it.k]?.bc || []).includes(c)); if (linked.length) return linked;
-  const exact = eq.filter(it => normCode(it.part) === c || (it.bc && normCode(it.bc) === c)); if (exact.length) return exact;
+  const exact = eq.filter(it => normCode(it.part) === c || (it.bc && normCode(it.bc) === c) || (it.code && normCode(it.code) === c)); if (exact.length) return exact;
   return eq.filter(it => { const p = normCode(it.part); return p.length >= 6 && c.includes(p); });
 }
 const gotCount = it => { const s = status(it.k); return s === "ok" ? it.qty : s === "miss" ? (Number(state[it.k].r) || 0) : 0; };
 let actx = null;
 function scanBeep(kind) { // ok | done | bad
-  try { navigator.vibrate?.(kind === "bad" ? [60, 60, 60] : kind === "done" ? [40, 40, 120] : 50);
+  if (scanPrefs.sound) try { navigator.vibrate?.(kind === "bad" ? [60, 60, 60] : kind === "done" ? [40, 40, 120] : 50);
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
     const tones = kind === "bad" ? [260, 200] : kind === "done" ? [1100, 1500] : [1250];
     tones.forEach((f, i) => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = f; g.gain.value = .15; o.connect(g); g.connect(actx.destination); const t = actx.currentTime + i * .13; o.start(t); o.stop(t + .11); });
@@ -815,87 +934,121 @@ function scanBeep(kind) { // ok | done | bad
 }
 function showInList(it) {
   $("scanDlg").close();
+  if (section !== "qebul") showSection("qebul");
   if (!matches(it)) { view = {src: "all", sec: "all", st: "all", q: "", tir: 0, mode: view.mode}; $("q").value = ""; [...$("srcSeg").children].forEach(x => x.setAttribute("aria-pressed", x.dataset.v === "all")); fillSec(); renderAll(); }
+  if (openKeys(itemKeys(it))) renderList();
   const el = document.querySelector('.item[data-k="' + it.k + '"]');
   if (el) { el.scrollIntoView({behavior: "smooth", block: "start"}); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1800); }
 }
-function refreshRow(it) { const old = document.querySelector('.item[data-k="' + it.k + '"]'); if (old) old.replaceWith(itemEl(it)); if (view.st !== "all") renderList(); }
+function refreshRow(it) { const old = document.querySelector('.item[data-k="' + it.k + '"]'); if (old) old.replaceWith(itemEl(it, view.mode === "grp")); if (view.st !== "all") renderList(); }
 // change a row and remember how it was, so the scan can be undone
 function scanApply(it, p, label, code) {
   const before = state[it.k] ? JSON.parse(JSON.stringify(state[it.k])) : null;
   patch(it.k, p); refreshRow(it);
   scan.hist.unshift({k: it.k, before, label, code, at: hhmm()}); scan.hist = scan.hist.slice(0, 12); renderHist();
 }
+// the same record as typing the count in the list: all → "Gəldi", some → "Çatışmır" + count, none → not checked
 function setCount(it, n, code) {
   n = Math.max(0, Math.min(it.qty, n));
   const p = n >= it.qty ? {s: "ok", r: null} : n > 0 ? {s: "miss", r: n} : {s: null, r: null};
   scanApply(it, p, n + " / " + num(it.qty), code);
 }
-function addOne(it, code) {
-  const n = gotCount(it);
-  if (status(it.k) === "dmg") { scanBeep("bad"); toast("Bu sətir zədəli kimi qeyd olunub"); return; }
-  if (n >= it.qty) { scanBeep("bad"); toast("Artıq! Sifarişdə " + num(it.qty) + " " + UOM(it.uom) + ", hamısı gəlib"); return; }
-  setCount(it, n + 1, code); scanBeep(n + 1 >= it.qty ? "done" : "ok");
-  toast((n + 1 >= it.qty ? "✓ Tamamlandı: " : "+1: ") + it.az + " (" + (n + 1) + "/" + num(it.qty) + ")");
-}
 function renderHist() {
   const box = $("scanHist"); box.textContent = ""; if (!scan.hist.length) { box.hidden = true; return; } box.hidden = false;
   const h = document.createElement("div"); h.className = "scan-code"; h.textContent = "Son skanlar"; box.append(h);
-  scan.hist.forEach((x, i) => { const it = DATA.find(d => d.k === x.k); const r = document.createElement("div"); r.className = "hist-row";
+  scan.hist.forEach((x, i) => { const it = DATA.find(d => d.k === x.k); if (!it) return; const r = document.createElement("div"); r.className = "hist-row";
     const t = document.createElement("span"); t.textContent = x.at + " · " + it.az; const l = document.createElement("b"); l.textContent = x.label;
     const u = document.createElement("button"); u.className = "notebtn"; u.type = "button"; u.textContent = "Geri al";
-    u.onclick = () => { const cur = state[x.k] || {}; const back = Object.assign({s: null, r: null}, x.before || {}); if (cur.bc) back.bc = cur.bc; patch(x.k, back); refreshRow(it); scan.hist.splice(i, 1); renderHist(); if (scan.code) scanShow(scan.code); toast("Geri alındı"); };
+    u.onclick = () => { const cur = state[x.k] || {}; const back = Object.assign({s: null, r: null}, x.before || {}); if (cur.bc) back.bc = cur.bc; patch(x.k, back); refreshRow(it); scan.hist.splice(i, 1); renderHist(); toast("Geri alındı"); };
     r.append(t, l, u); box.append(r); });
 }
-function hitEl(it, code, link) {
+// ---- after one read: the row's quick-quantity panel (type 5 instead of scanning 5 boxes)
+// o = {it, code, cur, max, start, of, note, save(n), extra: [[label, fn]]}
+function qtyPanel(o) {
+  scan.paused = true; scan.code = o.code; $("scanDlg").classList.add("qp-on");
+  const res = $("scanRes"); res.textContent = "";
+  const d = document.createElement("div"); d.className = "qp";
+  d.innerHTML = `<div class="qp-h"><img alt=""><div><b></b><small></small></div></div>
+    <div class="qp-n"><button type="button" data-d="-1" aria-label="Bir az">−</button><input type="number" inputmode="numeric" pattern="[0-9]*" min="0" step="1" aria-label="Gələn say" enterkeyhint="done"><button type="button" data-d="1" aria-label="Bir çox">+</button></div>
+    <div class="qp-of"></div><div class="qp-chips"><button type="button" data-d="1">+1</button><button type="button" data-d="5">+5</button><button type="button" data-d="10">+10</button>${o.max ? '<button type="button" data-all>Hamısı</button>' : ""}</div>
+    <div class="qp-go"><button class="tool" type="button" data-a="x">Ləğv</button><button class="tool primary" type="button" data-a="ok">✓ Təsdiq</button></div><div class="scan-row" data-x></div>`;
+  const im = d.querySelector("img"); if (IMG[o.it.k]) im.src = IMG[o.it.k]; else im.remove();
+  d.querySelector("b").textContent = o.it.az; d.querySelector("small").textContent = [o.it.part, docLabel(o.it, "abbr"), o.it.line ? "sətir " + o.it.line : ""].filter(Boolean).join(" · ");
+  d.querySelector(".qp-of").textContent = o.of + (o.note ? " · " + o.note : "");
+  const inp = d.querySelector("input"); inp.value = o.start; if (o.max) inp.max = o.max;
+  const clamp = v => { v = Math.max(0, Math.round(Number(v) || 0)); return o.max ? Math.min(o.max, v) : v; };
+  d.querySelectorAll("[data-d]").forEach(b => b.onclick = () => { inp.value = clamp((Number(inp.value) || 0) + Number(b.dataset.d)); });
+  const all = d.querySelector("[data-all]"); if (all) all.onclick = () => { inp.value = o.max; };
+  const done = () => { scan.paused = false; scan.last = o.code; scan.seenAt = Date.now(); $("scanDlg").classList.remove("qp-on"); };
+  const ok = () => {
+    const n = clamp(inp.value); o.save(n); scanBeep(o.max && n >= o.max ? "done" : "ok"); toast("✓ " + o.it.az + ": " + n + (o.max ? " / " + num(o.max) : ""));
+    done(); $("scanIn").value = ""; inp.blur();
+    if (!scanPrefs.cont) { $("scanDlg").close(); o.after?.(); return; }
+    res.innerHTML = '<p class="scan-code">✓ Yadda saxlanıldı. Növbəti barkodu oxudun.</p>';
+  };
+  d.querySelector('[data-a="ok"]').onclick = ok;
+  inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); ok(); } };
+  d.querySelector('[data-a="x"]').onclick = () => { done(); res.textContent = ""; $("scanIn").value = ""; };
+  const ex = d.querySelector("[data-x]"); (o.extra || []).forEach(([t, fn]) => { const b = document.createElement("button"); b.type = "button"; b.className = "tool"; b.textContent = t; b.onclick = () => { done(); fn(); }; ex.append(b); });
+  if (!ex.childElementCount) ex.remove();
+  res.append(d); setTimeout(() => { inp.focus({preventScroll: true}); inp.select(); }, 60);
+}
+function qebulPanel(it, code) {
+  const cur = gotCount(it), s = status(it.k);
+  qtyPanel({it, code, cur, max: it.qty, start: Math.min(it.qty, cur + 1), of: "Sifarişdə " + num(it.qty) + " " + UOM(it.uom) + " · indiyədək " + cur, note: s === "dmg" ? "⚠️ zədəli kimi qeyd olunub" : "",
+    save: n => setCount(it, n, code), after: () => showInList(it),
+    extra: [["Zədəli", () => { scanApply(it, {s: s === "dmg" ? null : "dmg", r: null}, s === "dmg" ? "ləğv" : ST.dmg.t, code); showInList(it); }], ["Siyahıda göstər", () => showInList(it)]]});
+}
+// several rows with this code (same item under several packing lists / documents): choose; the one still waiting is suggested
+function pickRow(hits, code, open, left, sub) {
+  const res = $("scanRes"); res.textContent = ""; $("scanDlg").classList.add("qp-on");
+  const cd = document.createElement("p"); cd.className = "scan-code"; cd.textContent = "Kod " + code + " " + hits.length + " sətirdə var. Hansıdır?"; res.append(cd);
+  const box = document.createElement("div"); box.className = "scan-pick"; const sug = hits.find(h => left(h) > 0);
+  hits.forEach(it => { const b = document.createElement("button"); b.type = "button"; if (it === sug) b.className = "sug";
+    b.innerHTML = "<span></span><small></small>"; b.firstChild.textContent = (it === sug ? "⭐ " : "") + it.az; b.lastChild.textContent = docLabel(it) + " · sətir " + it.line + " · " + sub(it);
+    b.onclick = () => open(it); box.append(b); });
+  res.append(box);
+}
+function hitEl(it, code) { // not found → manual search → link the box code to a row
   const d = document.createElement("div"); d.className = "scan-hit";
   const im = document.createElement("img"); im.alt = ""; if (IMG[it.k]) im.src = IMG[it.k]; d.append(im);
   const tx = document.createElement("div"); const t = document.createElement("div"); t.className = "t"; t.textContent = it.az;
   const m = document.createElement("div"); m.className = "m"; m.textContent = docLabel(it, "word") + " · sətir " + it.line + " · " + it.part + " · " + ST[status(it.k)].t; tx.append(t, m); d.append(tx);
   const acts = document.createElement("div"); acts.className = "acts";
-  if (link) { const b = document.createElement("button"); b.className = "tool primary"; b.type = "button"; b.textContent = "Bu kodu bu sətirə bağla";
-    b.onclick = () => { const bc = [...new Set([...(state[it.k]?.bc || []), normCode(code)])]; patch(it.k, {bc}); toast("Kod yadda saxlanıldı"); scan.last = ""; onCode(code); }; acts.append(b); }
-  else {
-    const n = gotCount(it), cnt = document.createElement("div"); cnt.className = "cnt";
-    const minus = document.createElement("button"); minus.className = "tool"; minus.type = "button"; minus.textContent = "−"; minus.disabled = n <= 0; minus.onclick = () => { setCount(it, n - 1, code); scanShow(code); };
-    const val = document.createElement("span"); val.innerHTML = "<b></b> / "; val.firstChild.textContent = n; val.append(num(it.qty) + " " + UOM(it.uom));
-    const plus = document.createElement("button"); plus.className = "tool"; plus.type = "button"; plus.textContent = "+1"; plus.disabled = n >= it.qty || status(it.k) === "dmg"; plus.onclick = () => { addOne(it, code); scanShow(code); };
-    const bar = document.createElement("i"); bar.style.width = (n / it.qty * 100) + "%"; const tr = document.createElement("span"); tr.className = "bar"; tr.append(bar);
-    cnt.append(minus, val, plus, tr); acts.append(cnt);
-    const g = document.createElement("div"); g.className = "st"; const s = status(it.k);
-    [["ok","✓ Hamısı gəldi"],["dmg","Zədəli"]].forEach(([v,tt]) => { const b = document.createElement("button"); b.type = "button"; b.dataset.v = v; b.textContent = tt; b.setAttribute("aria-pressed", s === v);
-      b.onclick = () => { scanApply(it, s === v ? {s: null, r: null} : {s: v, r: null}, s === v ? "ləğv" : ST[v].t, code); if (v === "dmg" && s !== v) showInList(it); else scanShow(code); }; g.append(b); });
-    const sh = document.createElement("button"); sh.className = "tool"; sh.type = "button"; sh.textContent = "Siyahıda"; sh.onclick = () => showInList(it);
-    acts.append(g, sh);
-  }
+  const b = document.createElement("button"); b.className = "tool primary"; b.type = "button"; b.textContent = "Bu kodu bu sətirə bağla";
+  b.onclick = () => { const bc = [...new Set([...(state[it.k]?.bc || []), normCode(code)])]; patch(it.k, {bc}); toast("Kod yadda saxlanıldı"); scan.last = ""; onCode(code); }; acts.append(b);
   d.append(acts); return d;
 }
-function scanShow(code, note) {
-  scan.code = code; const res = $("scanRes"); res.textContent = "";
-  const cd = document.createElement("div"); cd.className = "scan-code"; cd.textContent = "Oxunan kod: " + code + (note ? " · " + note : ""); res.append(cd);
-  const hits = findByCode(code);
-  if (hits.length) { hits.forEach(it => res.append(hitEl(it, code))); return; }
-  const p = document.createElement("p"); p.style.margin = "0"; p.textContent = "Bu kod siyahıda tapılmadı. Qutudakı kod Franke kodundan fərqlidirsə, sətiri axtarıb bu koda bağlayın:"; res.append(p);
+function notFound(code) {
+  const res = $("scanRes"); res.textContent = ""; $("scanDlg").classList.add("qp-on");
+  const p = document.createElement("p"); p.style.margin = "0"; p.innerHTML = "<b>Bu kod bu qovluqda tapılmadı:</b> <span class=\"scan-code\"></span><br>Qutudakı kod Franke kodundan fərqlidirsə, malı axtarıb bu koda bağlayın."; p.querySelector("span").textContent = code; res.append(p);
   const inp = document.createElement("input"); inp.type = "search"; inp.placeholder = "Ad, model və ya Franke kodu…"; inp.style.width = "100%"; res.append(inp);
   const box = document.createElement("div"); box.className = "scan-res"; res.append(box);
   inp.oninput = () => { box.textContent = ""; const q = inp.value.trim().toLowerCase(); if (q.length < 2) return;
-    DATA.filter(it => !isFee(it) && q.split(/\s+/).every(w => (it.az + " " + it.en + " " + it.part + " " + it.spec).toLowerCase().includes(w))).slice(0, 6).forEach(it => box.append(hitEl(it, code, true))); };
+    DATA.filter(it => !isFee(it) && q.split(/\s+/).every(w => (it.az + " " + it.en + " " + it.part + " " + it.spec).toLowerCase().includes(w))).slice(0, 6).forEach(it => box.append(hitEl(it, code))); };
+  const row = document.createElement("div"); row.className = "scan-row";
+  const s = document.createElement("button"); s.type = "button"; s.className = "tool"; s.textContent = "🔎 Siyahıda axtar"; s.onclick = () => { $("scanDlg").close(); const q = $(section === "tehvil" ? "tQ" : "q"); if (q) { q.value = code; q.dispatchEvent(new Event("input")); } };
+  row.append(s);
+  if (window.ACCT?.admin && !LEGACY && window.addItemToFolder) { const a = document.createElement("button"); a.type = "button"; a.className = "tool primary"; a.textContent = "➕ Bu qovluğa əlavə et"; a.onclick = () => { $("scanDlg").close(); addItemToFolder(code); }; row.append(a); }
+  res.append(row);
 }
-function scanReset() { scan.code = ""; $("scanRes").textContent = ""; $("scanIn").value = ""; }
-// fromCam: the same code is only counted again after it has left the frame for a moment (next box), not while it stays in view
-function onCode(raw, fromCam) {
+// a read code → the row in this folder: one row → its quantity panel; several → choose; none → search / add
+function scanShow(code) {
+  scan.code = code; $("scanIn").value = code;
+  const hits = findByCode(code);
+  if (!hits.length) { notFound(code); return; }
+  if (hits.length === 1) { qebulPanel(hits[0], code); return; }
+  pickRow(hits, code, it => qebulPanel(it, code), it => it.qty - gotCount(it), it => gotCount(it) + " / " + num(it.qty) + " gəlib");
+}
+function scanReset() { scan.code = ""; scan.paused = false; $("scanDlg").classList.remove("qp-on"); $("scanRes").textContent = ""; $("scanIn").value = ""; }
+// the same code is ignored for 2 s (camera frames, a scanner pressed twice); typed codes always go through
+function onCode(raw, auto) {
   const code = String(raw || "").trim(); if (!code) return;
   const now = Date.now();
-  if (fromCam) { const same = code === scan.last && now - scan.seenAt < 1200; scan.seenAt = now; if (same) return; }
+  if (auto) { const same = code === scan.last && now - scan.seenAt < 2000; scan.seenAt = now; if (same) return; }
   scan.last = code; $("scanIn").value = code;
   if (window.scanHook && window.scanHook(code)) return; // another section (restaurant handover) counts with the scanner
-  const hits = findByCode(code);
-  if (!hits.length) { scanBeep("bad"); scanShow(code); return; }
-  if (!scanPrefs.count) { scanBeep("ok"); scanShow(code); return; }
-  // count mode: one row → +1 straight away; several rows with this code → the first one that still needs units (order before quote)
-  const open = hits.filter(it => status(it.k) !== "dmg" && gotCount(it) < it.qty);
-  if (open.length) addOne(open[0], code); else { scanBeep("bad"); toast("Bu kodla bütün sətirlər artıq tamamlanıb"); }
-  scanShow(code, hits.length > 1 ? hits.length + " sətir" : "");
+  scanBeep(findByCode(code).length ? "ok" : "bad"); scanShow(code);
 }
 async function loadZXing() { if (window.ZXing) return window.ZXing; await new Promise((ok, no) => { const s = document.createElement("script"); s.src = ZXING; s.onload = ok; s.onerror = no; document.head.append(s); }); return window.ZXing; }
 async function openCamera() {
@@ -918,7 +1071,7 @@ async function openCamera() {
   $("scanCamBtn").hidden = scan.cams.length < 2;
 }
 async function scanStart() {
-  scanReset(); renderHist(); $("scanCount").checked = scanPrefs.count; $("scanDlg").showModal(); const msg = $("scanMsg"); msg.textContent = "Kamera açılır…";
+  scanReset(); renderHist(); scanOpts(); $("scanDlg").showModal(); const msg = $("scanMsg"); msg.textContent = "Kamera açılır…";
   if (!navigator.mediaDevices?.getUserMedia) { msg.textContent = "Bu brauzer kameranı açmır. Kodu aşağıya yazın."; return; }
   try {
     await openCamera(); const v = $("scanVid");
@@ -933,7 +1086,7 @@ async function scanStart() {
         try { return rd.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(cv)))).getText(); } catch (e) { return null; } }; }
     msg.textContent = "Barkodu çərçivəyə tutun";
     const tick = async () => { if (!scan.stream) return;
-      try { if (v.readyState >= 2) { if (scan.det) { const r = await scan.det.detect(v); if (r.length) onCode(r[0].rawValue, true); } else { const t = scan.zx(); if (t) onCode(t, true); } } } catch (e) {}
+      try { if (v.readyState >= 2 && !scan.paused) { if (scan.det) { const r = await scan.det.detect(v); if (r.length) onCode(r[0].rawValue, true); } else { const t = scan.zx(); if (t) onCode(t, true); } } } catch (e) {}
       scan.timer = setTimeout(tick, scan.det ? 200 : 300); };
     tick();
   } catch (e) {
@@ -946,7 +1099,9 @@ $("scanClose").onclick = () => $("scanDlg").close();
 $("scanDlg").addEventListener("close", scanStop);
 $("scanGo").onclick = () => onCode($("scanIn").value);
 $("scanIn").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); onCode($("scanIn").value); } };
-$("scanCount").onchange = e => { scanPrefs.count = e.target.checked; savePrefs(); toast(scanPrefs.count ? "Say rejimi: hər skan +1 ədəd" : "Yalnız tapmaq: status əl ilə"); };
+function scanOpts() { $("scanCont").checked = scanPrefs.cont; $("scanSound").checked = scanPrefs.sound; }
+$("scanCont").onchange = e => { scanPrefs.cont = e.target.checked; savePrefs(); toast(scanPrefs.cont ? "Ardıcıl skan: təsdiqdən sonra növbəti mal" : "Təsdiqdən sonra skaner bağlanır"); };
+$("scanSound").onchange = e => { scanPrefs.sound = e.target.checked; savePrefs(); };
 $("scanTorch").onclick = () => { const on = $("scanTorch").getAttribute("aria-pressed") !== "true"; scan.track?.applyConstraints({advanced: [{torch: on}]}).then(() => $("scanTorch").setAttribute("aria-pressed", on)).catch(() => {}); };
 $("scanZoom").oninput = e => scan.track?.applyConstraints({advanced: [{zoom: Number(e.target.value)}]}).catch(() => {});
 $("scanCamBtn").onclick = async () => { scan.cam = (scan.cam + 1) % scan.cams.length; try { await openCamera(); toast(scan.cams[scan.cam].label || "Kamera " + (scan.cam + 1)); } catch (e) { toast("Bu kameranı açmaq olmadı"); } };
@@ -955,7 +1110,7 @@ let kb = {s: "", t: 0};
 addEventListener("keydown", e => {
   if (e.target.closest?.("input, textarea, select") || e.ctrlKey || e.metaKey || e.altKey) return;
   const now = Date.now(); if (now - kb.t > 80) kb.s = ""; kb.t = now;
-  if (e.key === "Enter") { if (kb.s.length >= 4) { e.preventDefault(); if (!$("scanDlg").open) { scanReset(); renderHist(); $("scanCount").checked = scanPrefs.count; $("scanDlg").showModal(); $("scanMsg").textContent = "Skaner cihazından oxundu"; } onCode(kb.s); } kb.s = ""; }
+  if (e.key === "Enter") { if (kb.s.length >= 4) { e.preventDefault(); if (!$("scanDlg").open) { scanReset(); renderHist(); scanOpts(); $("scanDlg").showModal(); $("scanMsg").textContent = "Skaner cihazından oxundu"; } onCode(kb.s, true); } kb.s = ""; }
   else if (e.key.length === 1) kb.s += e.key;
 });
 // ---- who checked: each phone gives its name once; every status / count / note / photo change records who and when
@@ -1217,6 +1372,71 @@ $("avPrint").onclick = async () => {
   const blob = await buildPdf(); if (blob) offerFile(blob, actPdfName, "Çap üçün: “👁️ Aç” basın, açılan PDF-də paylaşma düyməsi → “Çap et”.");
 };
 $("avPdf").onclick = async () => { const blob = await buildPdf(); if (blob) offerFile(blob, actPdfName); };
+// ---- folders: every restaurant / opening is one folder (its own list, checks, handover, order, photos, barcodes).
+// "tarqovu" is the first one (Fəvvarələr Meydanı) and keeps its original documents; switching reloads the page.
+const LEGACY_FOLDER = "Fəvvarələr Meydanı";
+const folderName = r => r === "tarqovu" ? LEGACY_FOLDER : ((window.ACCT || {}).names || {})[r] || (r === RID ? [REST.brand, REST.name].filter(Boolean).join(" ") : "") || r;
+function paintFolder() { $("eyebrow").textContent = folderName(RID); document.title = folderName(RID) + " · Avadanlıq yoxlaması"; }
+function openFolders() {
+  const a = window.ACCT || {}, ids = a.on && (a.rests || []).length ? a.rests : [RID];
+  const d = document.createElement("dialog"); d.className = "fdlg";
+  d.innerHTML = `<form method="dialog"><b class="fdt">📁 Qovluqlar</b><span style="color:var(--muted);font-size:13px">Hər restoran açılışı ayrıca qovluqdur: qəbul, təhvil, sifariş, barkodlar və fayllar öz qovluğunda qalır.</span><div class="fold-l"></div><div class="fdb" style="flex-wrap:wrap"></div></form>`;
+  const L = d.querySelector(".fold-l");
+  ids.forEach(r => { const b = document.createElement("button"); b.type = "button"; b.className = "fold"; b.setAttribute("aria-current", r === RID);
+    b.innerHTML = '<span class="fi">📁</span><span style="min-width:0"><b></b><small></small></span><em></em>';
+    b.querySelector("b").textContent = folderName(r); b.querySelector("small").textContent = r === RID ? restFull() || "" : r === "tarqovu" ? "Popeyes · Tarqovu filialı" : "";
+    b.querySelector("em").textContent = r === RID ? "Açıqdır" : "Aç →";
+    b.onclick = () => { if (r === RID) { d.close(); return; } try { localStorage.setItem("cur-rest", r); } catch (e) {} location.reload(); };
+    L.append(b); });
+  const f = d.querySelector(".fdb");
+  if (a.admin) { const n = document.createElement("button"); n.type = "button"; n.className = "tool primary"; n.textContent = "+ Yeni qovluq"; n.onclick = () => { d.close(); window.newFolder?.(); }; f.append(n); }
+  else if (!a.on) { const s = document.createElement("span"); s.style.cssText = "flex:1;font-size:12.5px;color:var(--muted)"; s.textContent = "Yeni qovluğu admin yaradır (☰ → Admin girişi)."; f.append(s); }
+  const c = document.createElement("button"); c.className = "tool"; c.value = "x"; c.textContent = "Bağla"; f.append(c);
+  d.addEventListener("close", () => d.remove()); document.body.append(d); d.showModal();
+}
+$("foldBtn").onclick = openFolders;
+paintFolder();
+// ---- app bar: menu (section text + account), save state, offline banner, filter panels, sticky offset
+$("menuBtn").onclick = () => { const p = $("abPanel"), open = p.hidden; p.hidden = !open; $("menuBtn").setAttribute("aria-expanded", open); };
+$("saveInfo").onclick = () => toast($("saveInfo").title || $("saveInfo").textContent);
+$("storeNote").onclick = () => $("storeNote").classList.toggle("open");
+window.barOpen = {};
+document.addEventListener("click", e => { const b = e.target.closest(".morebtn"); if (!b) return; const bar = b.closest(".bar, .sbar"); const on = !bar.classList.contains("open");
+  bar.classList.toggle("open", on); b.setAttribute("aria-expanded", on); barOpen[bar.id || "x"] = on; });
+$("foldAllBtn").onclick = () => toggleAll($("list"), renderList);
+if (window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty("--abh", $("appbar").offsetHeight + "px")).observe($("appbar"));
+// ---- phone keyboard: while a field is typed into, the bars step aside, the row's name + code stay pinned above the field
+const isField = el => !!el && el.matches?.('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=button]), textarea, select') && !el.closest("dialog, .lock");
+const coarse = matchMedia("(pointer: coarse)").matches;
+let vvBase = 0, vvW = 0, kbFor = null;
+function kbUpdate(refit) {
+  const vv = window.visualViewport, h = vv ? vv.height : innerHeight, w = vv ? Math.round(vv.width) : innerWidth, el = document.activeElement, f = isField(el);
+  if (w !== vvW) { vvW = w; vvBase = 0; }
+  if (!f) vvBase = Math.max(vvBase, h);
+  const on = f && (coarse || (vvBase && h < vvBase * .8));
+  document.body.classList.toggle("kb", on);
+  const strip = $("kbStrip"), row = on && el.closest(".item, .ocard, .issue, .adm-card, tr[data-k]");
+  strip.hidden = !row;
+  if (row) { $("kbName").textContent = (row.querySelector(".az, .ot, h4, h3, td input") || {}).textContent || (row.querySelector("td input") || {}).value || "";
+    $("kbCode").textContent = row.dataset.code || (row.querySelector(".ometa span, .ids b") || {}).textContent || ""; }
+  kbPlace();
+  if (on && (refit || kbFor !== el)) { kbFor = el; requestAnimationFrame(() => kbFit(el, row)); }
+  if (!on) kbFor = null;
+}
+function kbPlace() { const vv = window.visualViewport; $("kbStrip").style.transform = "translateY(" + (vv ? vv.offsetTop : 0) + "px)"; }
+function kbFit(el, row) {
+  if (document.activeElement !== el || el.closest(".bar, .sbar")) return;
+  const vv = window.visualViewport, top = vv ? vv.offsetTop : 0, H = vv ? vv.height : innerHeight, sh = $("kbStrip").hidden ? 0 : $("kbStrip").offsetHeight;
+  const r = el.getBoundingClientRect(), ir = (row || el).getBoundingClientRect();
+  let dy = ir.top - (top + sh + 6);                                   // the whole row (name, code) under the strip…
+  if (r.bottom - dy > top + H - 12) dy = r.bottom - (top + H - 12);    // …unless the field would fall under the keyboard
+  if (Math.abs(dy) > 3) scrollBy(0, dy);
+}
+addEventListener("focusin", () => { setTimeout(() => kbUpdate(), 30); setTimeout(() => kbUpdate(true), 380); });
+addEventListener("focusout", () => setTimeout(() => kbUpdate(), 120));
+if (window.visualViewport) { visualViewport.addEventListener("resize", () => kbUpdate(true)); visualViewport.addEventListener("scroll", kbPlace); }
+$("kbDone").onpointerdown = e => e.preventDefault();
+$("kbDone").onclick = () => document.activeElement?.blur?.();
 fillSec();
 boot();
 </script>

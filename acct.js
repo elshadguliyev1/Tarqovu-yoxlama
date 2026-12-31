@@ -26,10 +26,10 @@ const authMsg = e => AUTH_ERR[e && e.code] || (e && e.message) || String(e);
 // a logged-out phone: hide the lists at once (before the database answers)
 if (ACCT.on && !ACCT.uid) document.body.dataset.lock = "1";
 
+const navLabel = (b, icon, text) => { b.innerHTML = '<span class="ni"></span><span></span>'; b.firstChild.textContent = icon; b.lastChild.textContent = text; };
 function applyRestHeader() {
-  $("eyebrow").textContent = [REST.brand, REST.name, REST.addr].filter(Boolean).join(" · ") || "Restoran";
-  document.title = (REST.name || "Restoran") + " · Avadanlıq yoxlaması";
-  const q = $("mainNav").querySelector('[data-s="qebul"]'); if (q) q.textContent = REST.sup ? "📦 " + REST.sup + " qəbul" : "📦 Mal qəbulu";
+  paintFolder(); // the folder's name in the top bar (index.html)
+  const q = $("mainNav").querySelector('[data-s="qebul"]'); if (q) navLabel(q, "📦", REST.sup ? REST.sup + " qəbul" : "Mal qəbulu");
 }
 if (!LEGACY) applyRestHeader();
 
@@ -38,12 +38,12 @@ function renderAcct() {
   const box = $("acct"); box.textContent = ""; const a = window.ACCT;
   $("whoBtn").hidden = !!a.on; // signed in: the account name is used
   if (!a.on) {
-    const b = document.createElement("button"); b.type = "button"; b.className = "acct-b"; b.textContent = "🔐 Admin girişi";
+    const b = document.createElement("button"); b.type = "button"; b.className = "acct-b"; b.textContent = "🔐 Admin girişi (qovluqlar, istifadəçilər)";
     b.onclick = () => lockScreen(FS.cfg && FS.cfg.auth ? "login" : "setup", true); box.append(b); return;
   }
   if ((a.rests || []).length > 1) {
     const sel = document.createElement("select"); sel.className = "acct-r"; sel.setAttribute("aria-label", "Restoran");
-    a.rests.forEach(r => { const o = document.createElement("option"); o.value = r; o.textContent = "🏬 " + ((a.names || {})[r] || r); sel.append(o); });
+    a.rests.forEach(r => { const o = document.createElement("option"); o.value = r; o.textContent = "📁 " + folderName(r); sel.append(o); });
     sel.value = RID; sel.onchange = () => { try { localStorage.setItem("cur-rest", sel.value); } catch (e) {} location.reload(); };
     box.append(sel);
   }
@@ -52,7 +52,7 @@ function renderAcct() {
   out.onclick = async () => { if (!confirm("Hesabdan çıxılsın?")) return; await FS.au.signOut(FS.A); saveAcct({on: true}); location.reload(); };
   box.append(out);
   const nav = $("mainNav"); let ad = nav.querySelector('[data-s="admin"]');
-  if (a.admin && !ad) { ad = document.createElement("button"); ad.type = "button"; ad.dataset.s = "admin"; ad.setAttribute("aria-pressed", "false"); ad.textContent = "⚙️ İdarə"; nav.append(ad); }
+  if (a.admin && !ad) { ad = document.createElement("button"); ad.type = "button"; ad.dataset.s = "admin"; ad.setAttribute("aria-pressed", "false"); navLabel(ad, "⚙️", "İdarə"); nav.append(ad); }
   if (!a.admin && ad) ad.remove();
 }
 
@@ -143,6 +143,6 @@ window.gate = async function () {
   if (!LEGACY && rests[RID]) { Object.assign(REST, rests[RID]); try { localStorage.setItem(lsk("meta"), JSON.stringify(rests[RID])); } catch (e) {} applyRestHeader(); }
   // the person's name goes on every record and act (no separate name question)
   me = name; try { localStorage.setItem(LS_NAME, name); } catch (e) {} renderWho(); if ($("nameDlg").open) $("nameDlg").close();
-  document.body.dataset.lock = ""; renderAcct(); window.refreshSection?.();
+  document.body.dataset.lock = ""; renderAcct(); paintFolder(); window.refreshSection?.();
   return true;
 };
