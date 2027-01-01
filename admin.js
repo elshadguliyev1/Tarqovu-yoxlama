@@ -1,5 +1,5 @@
 /* ⚙️ İdarə (admin only): restaurants, people, and each restaurant's list of goods (Excel import + editor + pictures).
-   Writes: yoxlama/_rests, _users, _req, _cfg (admins) and yoxlama/r_<rid>_items, r_<rid>_img_<n>. */
+   Writes: yoxlama/_rests, _users, _cfg (admins, logins) and yoxlama/r_<rid>_items, r_<rid>_img_<n>. */
 "use strict";
 let adm = { tab: "rest", rid: null, page: "list", imp: null };
 const A$ = sel => $("adminView").querySelector(sel);
@@ -9,14 +9,14 @@ const slugify = t => (t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(
 const newId = name => (slugify(name).toLowerCase().slice(0, 12) || "r") + Date.now().toString(36).slice(-4);
 
 // ---------- a small dialog: html body, resolves with the form element (or null) ----------
-function admDialog(title, html, okText = "Yadda saxla") {
+function admDialog(title, html, okText = "Yadda saxla", init) {
   return new Promise(done => {
     const d = document.createElement("dialog"); d.className = "adm-dlg";
     d.innerHTML = `<form method="dialog"><b style="font:700 16px var(--f-display)"></b>${html}<div class="adm-row" style="justify-content:flex-end"><button class="tool" value="x" type="button">Bağla</button>${okText ? `<button class="tool primary" value="ok">${okText}</button>` : ""}</div></form>`;
     d.querySelector("b").textContent = title;
     d.querySelector('[value="x"]').onclick = () => d.close("x");
     d.addEventListener("close", () => { const f = d.returnValue === "ok" ? d.querySelector("form") : null; setTimeout(() => d.remove(), 0); done(f); });
-    document.body.append(d); d.showModal();
+    document.body.append(d); if (init) init(d); d.showModal();
   });
 }
 const restChecks = (rests, chosen) => Object.entries(rests).map(([r, x]) => `<label class="ck"><input type="checkbox" name="r" value="${esc2(r)}" ${chosen.includes(r) ? "checked" : ""}> ${esc2([x.brand, x.name].filter(Boolean).join(" ") || r)}</label>`).join("") || "<p>Hələ restoran yoxdur.</p>";
@@ -26,11 +26,10 @@ window.renderAdmin = async function () {
   const box = $("adminView");
   if (!window.ACCT?.admin) { box.innerHTML = '<div class="wrap"><p class="empty">Bu bölmə yalnız admin üçündür.</p></div>'; return; }
   if (!window.FS || !FS.db) { box.innerHTML = '<div class="wrap"><p class="empty">Bazaya qoşulur…</p></div>'; return; }
-  box.innerHTML = `<div class="wrap adm"><div class="adm-tabs seg" role="group"><button type="button" data-t="rest" aria-pressed="${adm.tab === "rest"}">📁 Qovluqlar</button><button type="button" data-t="users" aria-pressed="${adm.tab === "users"}">👥 İstifadəçilər <span id="admReqN"></span></button><button type="button" data-t="help" aria-pressed="${adm.tab === "help"}">❔ Təlimat</button></div><div id="admBody"><p class="empty">Yüklənir…</p></div></div>`;
+  box.innerHTML = `<div class="wrap adm"><div class="adm-tabs seg" role="group"><button type="button" data-t="rest" aria-pressed="${adm.tab === "rest"}">📁 Qovluqlar</button><button type="button" data-t="users" aria-pressed="${adm.tab === "users"}">👥 İstifadəçilər</button><button type="button" data-t="help" aria-pressed="${adm.tab === "help"}">❔ Təlimat</button></div><div id="admBody"><p class="empty">Yüklənir…</p></div></div>`;
   box.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { adm.tab = b.dataset.t; adm.page = "list"; renderAdmin(); });
   try {
-    const req = await getMap("_req"); const n = Object.keys(req).length; if (n) A$("#admReqN").textContent = "(" + n + " yeni)";
-    if (adm.tab === "users") return await renderUsers(req);
+    if (adm.tab === "users") return await renderUsers();
     if (adm.tab === "help") return renderHelp();
     if (adm.page === "items") return await renderItems(adm.rid);
     if (adm.page === "import") return renderImport(adm.rid);
@@ -77,68 +76,119 @@ async function editRest(rid, x) {
   renderAdmin();
 }
 
-// =============================== people ===============================
-async function renderUsers(req) {
+// =============================== people (müsahibə-style) ===============================
+// Admin rights live in _cfg.admins (the Firestore rules read them); role/username in _users are for the list.
+// A username account is a Firebase account <username>@tarqovu.app (never shown); _cfg.logins {username:{e,n,r}} fills the sign-in list.
+const restLabel = (rests, r) => rests[r] ? [rests[r].brand, rests[r].name].filter(Boolean).join(" ") : null;
+const loginLabel = (role, rs, rests) => role === "admin" ? "Admin" : rs.length ? (rs[0] === "tarqovu" ? LEGACY_FOLDER : rests[rs[0]] ? rests[rs[0]].name || restLabel(rests, rs[0]) : "") + (rs.length > 1 ? " +" + (rs.length - 1) : "") : "";
+async function putLogin(uname, rec) { if (uname) await FS.fs.setDoc(ydoc("_cfg"), { logins: { [uname]: rec || FS.fs.deleteField() } }, { merge: true }); }
+const unameTaken = async un => !!(((FS.cfg || {}).logins || {})[un] || Object.values(await getMap("_users")).some(x => x.username === un));
+const UNAME_RULE = "İstifadəçi adı: latın hərfləri, rəqəm, nöqtə, “-”, “_” (2–30 simvol)";
+async function renderUsers() {
   const [users, rests, cfgS] = await Promise.all([getMap("_users"), getMap("_rests"), FS.fs.getDoc(ydoc("_cfg"))]);
-  const admins = (cfgS.data() || {}).admins || [], body = A$("#admBody");
-  const rn = r => rests[r] ? [rests[r].brand, rests[r].name].filter(Boolean).join(" ") : null;
-  body.innerHTML = `<div class="adm-row" style="margin-bottom:10px"><button class="tool primary" id="admNewU" type="button">+ Yeni istifadəçi</button></div><div id="admReq"></div><div id="admUL"></div>`;
-  A$("#admNewU").onclick = () => newUser(rests);
-  for (const [uid, q] of Object.entries(req)) {
-    if (users[uid]) continue;
-    const el = document.createElement("div"); el.className = "adm-card"; el.style.borderColor = "var(--warn)";
-    el.innerHTML = `<h3>🙋 Giriş istəyir</h3><div class="m"></div><div class="adm-row"><button class="tool primary" data-a="ok" type="button">Təsdiqlə və restoran ver</button><button class="tool" data-a="no" type="button">Rədd et</button></div>`;
-    el.querySelector(".m").textContent = (q.name || "Adsız") + " · " + q.email;
-    el.querySelector('[data-a="ok"]').onclick = async () => {
-      const f = await admDialog("Hansı restoranları görsün?", `<p class="m">${esc2(q.name || q.email)}</p>${restChecks(rests, [])}`); if (!f) return;
-      await FS.fs.setDoc(ydoc("_users"), { items: { [uid]: { email: q.email, name: q.name || q.email, rests: checked(f) } } }, { merge: true });
-      await FS.fs.setDoc(ydoc("_req"), { items: { [uid]: FS.fs.deleteField() } }, { merge: true }); toast("Təsdiqləndi"); renderAdmin();
-    };
-    el.querySelector('[data-a="no"]').onclick = async () => { await FS.fs.setDoc(ydoc("_req"), { items: { [uid]: FS.fs.deleteField() } }, { merge: true }); renderAdmin(); };
-    A$("#admReq").append(el);
-  }
-  const list = Object.entries(users).sort((a, b) => (a[1].name || "").localeCompare(b[1].name || ""));
+  const cfg = cfgS.data() || {}, admins = cfg.admins || [], body = A$("#admBody");
+  const rn = r => r === "tarqovu" ? LEGACY_FOLDER : restLabel(rests, r);
+  body.innerHTML = `<div class="adm-row u-top"><button class="tool primary" id="admNewU" type="button">+ Yeni istifadəçi</button><span class="m">Giriş: istifadəçi adı + parol. Admin bütün qovluqları görür, restoran istifadəçisi yalnız ona verilən qovluqları.</span></div><div class="ulist" id="admUL"></div>`;
+  A$("#admNewU").onclick = () => editUser(null, {}, rests, admins);
+  const list = Object.entries(users).sort((a, b) => (admins.includes(b[0]) - admins.includes(a[0])) || (a[1].name || "").localeCompare(b[1].name || ""));
+  if (!list.length) A$("#admUL").innerHTML = '<p class="empty">Hələ istifadəçi yoxdur.</p>';
   for (const [uid, u] of list) {
-    const isAd = admins.includes(uid), self = uid === ACCT.uid, el = document.createElement("div"); el.className = "adm-card";
-    el.innerHTML = `<h3></h3><div class="m"></div><div class="adm-row">${isAd ? '<span class="adm-chip ad">Admin: bütün restoranlar</span>' : (u.rests || []).map(r => `<span class="adm-chip">${esc2(rn(r) || r + " (silinib)")}</span>`).join("") || '<span class="adm-chip">Restoran yoxdur</span>'}</div>
-      <div class="adm-row"><button class="tool" data-a="r" type="button">🏬 Restoranlar</button><button class="tool" data-a="n" type="button">✏️ Ad</button>${self ? "" : `<button class="tool" data-a="ad" type="button">${isAd ? "Admin hüququnu götür" : "Admin et"}</button><button class="tool" data-a="x" type="button">🚫 Girişi bağla</button>`}</div>`;
-    el.querySelector("h3").textContent = (u.name || "Adsız") + (self ? " (siz)" : ""); el.querySelector(".m").textContent = u.email;
+    const isAd = admins.includes(uid), self = uid === ACCT.uid, rs = (u.rests || []);
+    const el = document.createElement("div"); el.className = "urow";
+    el.innerHTML = `<span class="ava${isAd ? " adm" : ""}"></span><div class="nm"><b></b><small></small><div class="uchips">${isAd ? '<span class="adm-chip ad">Admin · bütün qovluqlar</span>' : rs.map(r => `<span class="adm-chip">📁 ${esc2(rn(r) || r + " (silinib)")}</span>`).join("") || '<span class="adm-chip warn">Qovluq yoxdur: giriş yoxdur</span>'}</div></div>
+      <div class="uact"><button class="tool" data-a="e" type="button" title="Redaktə">✏️<span> Redaktə</span></button><button class="tool" data-a="p" type="button" title="Yeni parol">🔑<span> Parol</span></button>${self ? "" : `<button class="tool" data-a="as" type="button" title="Onun kimi bax (parolsuz)"${!isAd && !rs.length ? " disabled" : ""}>👁<span> Hesaba keç</span></button><button class="tool" data-a="x" type="button" title="Sil" aria-label="Sil">🗑</button>`}</div>`;
+    el.querySelector(".ava").textContent = initials(u.name || u.username || "?");
+    el.querySelector("b").textContent = (u.name || "Adsız") + (self ? " (siz)" : "");
+    el.querySelector("small").textContent = (u.username ? "@" + u.username : "köhnə hesab · 🔑 ilə istifadəçi adı verin") + " · " + (isAd ? "Admin" : "Restoran");
     const on = (a, fn) => { const b = el.querySelector(`[data-a="${a}"]`); if (b) b.onclick = fn; };
-    on("r", async () => { const f = await admDialog("Hansı restoranları görsün?", `<p class="m">${esc2(u.name)}</p>${restChecks(rests, u.rests || [])}`); if (!f) return;
-      await FS.fs.setDoc(ydoc("_users"), { items: { [uid]: { rests: checked(f) } } }, { merge: true }); toast("Yadda saxlanıldı"); renderAdmin(); });
-    on("n", async () => { const v = await formDialog("Ad, soyad", [{ label: "Ad", value: u.name }]); if (!v || !v[0]) return;
-      await FS.fs.setDoc(ydoc("_users"), { items: { [uid]: { name: v[0] } } }, { merge: true }); renderAdmin(); });
-    on("ad", async () => { if (!confirm(isAd ? "Admin hüququ götürülsün?" : (u.name || u.email) + " admin olsun? Admin bütün restoranları, istifadəçiləri və malları idarə edir.")) return;
-      await FS.fs.updateDoc(ydoc("_cfg"), { admins: isAd ? FS.fs.arrayRemove(uid) : FS.fs.arrayUnion(uid) }); renderAdmin(); });
-    on("x", async () => { if (!confirm((u.name || u.email) + " sayta artıq girə bilməsin? (Yazdığı qeydlər qalır.)")) return;
-      if (isAd) await FS.fs.updateDoc(ydoc("_cfg"), { admins: FS.fs.arrayRemove(uid) });
-      await FS.fs.setDoc(ydoc("_users"), { items: { [uid]: FS.fs.deleteField() } }, { merge: true }); toast("Giriş bağlandı"); renderAdmin(); });
+    on("e", () => editUser(uid, u, rests, admins));
+    on("p", () => newPassword(uid, u, isAd));
+    on("as", () => viewAs(uid));
+    on("x", async () => {
+      if (!confirm((u.name || u.username || "İstifadəçi") + " silinsin? Sayta artıq girə bilməyəcək. (Yazdığı qeydlər qalır.)")) return;
+      busy(true);
+      try {
+        if (isAd) await FS.fs.updateDoc(ydoc("_cfg"), { admins: FS.fs.arrayRemove(uid) });
+        await putLogin(u.username, null);
+        await FS.fs.setDoc(ydoc("_users"), { items: { [uid]: FS.fs.deleteField() } }, { merge: true }); busy(false); toast("Silindi"); renderAdmin();
+      } catch (e) { busy(false); toast(authMsg(e)); }
+    });
     A$("#admUL").append(el);
   }
 }
 const genPass = () => { const c = "abcdefghjkmnpqrstuvwxyz23456789"; let s = ""; const a = crypto.getRandomValues(new Uint32Array(8)); a.forEach(x => s += c[x % c.length]); return s; };
+// a Firebase account made on a second, in-memory Firebase app: the admin stays signed in
 async function createAccount(email, pass, name) {
   const { app, au } = FS;
   if (!FS.creator) { const ap = app.initializeApp(FS.conf, "creator"); FS.creator = au.initializeAuth(ap, { persistence: au.inMemoryPersistence }); if (window.__EMU) au.connectAuthEmulator(FS.creator, "http://127.0.0.1:9099", { disableWarnings: true }); }
   const c = await au.createUserWithEmailAndPassword(FS.creator, email, pass); await au.updateProfile(c.user, { displayName: name });
   const uid = c.user.uid; await au.signOut(FS.creator); return uid;
 }
-async function newUser(rests) {
-  const f = await admDialog("Yeni istifadəçi", `<div class="adm-f"><label><span>Ad, soyad</span><input name="n" autocomplete="off"></label><label><span>E-poçt</span><input name="e" type="email" autocomplete="off"></label><label><span>Müvəqqəti parol (özü dəyişə bilər)</span><input name="p" value="${genPass()}" autocomplete="off"></label><b style="font-size:13px">Restoranlar</b>${restChecks(rests, RID && rests[RID] ? [RID] : [])}</div>`, "Hesabı yarat");
+// add (uid null) or edit a person: username, name, password (new only), role, folders
+async function editUser(uid, u, rests, admins) {
+  const isAd = uid ? admins.includes(uid) : false, self = uid === ACCT.uid, rs = u.rests || (RID && rests[RID] ? [RID] : []);
+  const f = await admDialog(uid ? "Redaktə: " + (u.name || u.username || "") : "Yeni istifadəçi", `<div class="adm-f">
+    ${uid ? (u.username ? `<label><span>İstifadəçi adı</span><input value="${esc2(u.username)}" readonly></label>` : "") : `<label><span>İstifadəçi adı (girişdə yazılır)</span><input name="u" value="${esc2(u.username || "")}" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="məs.: aysel.m"></label>`}
+    <label><span>Ad, soyad</span><input name="n" value="${esc2(u.name || "")}" autocomplete="off"></label>
+    ${uid ? "" : `<label><span>Parol (ən azı 6 simvol)</span><input name="p" value="${esc2(u.pass || genPass())}" autocomplete="off"></label>`}
+    <label><span>Rol</span><select name="role"${self ? " disabled" : ""}><option value="restaurant">Restoran istifadəçisi</option><option value="admin"${isAd || u.role === "admin" ? " selected" : ""}>Admin</option></select></label>
+    <div class="urests"${isAd || u.role === "admin" ? " hidden" : ""}><b style="font-size:13px">Qovluqlar (restoranlar)</b>${restChecks(rests, rs)}</div></div>`, uid ? "Yadda saxla" : "Hesabı yarat",
+    d => { const r = d.querySelector('[name="role"]'); r.onchange = () => { d.querySelector(".urests").hidden = r.value === "admin"; }; });
   if (!f) return;
-  const v = n => f.querySelector(`[name="${n}"]`).value.trim();
-  if (!v("n") || !v("e") || v("p").length < 6) { toast("Ad, e-poçt və ən azı 6 simvollu parol lazımdır"); return; }
+  const v = n => (f.querySelector(`[name="${n}"]`) || { value: "" }).value.trim(), role = self ? "admin" : v("role"), folders = role === "admin" ? rs.filter(r => rests[r]) : checked(f);
+  const again = t => { toast(t); setTimeout(() => editUser(uid, Object.assign({}, u, { name: v("n") || u.name, rests: folders, role, username: normUser(v("u")), pass: v("p") }), rests, admins), 400); };
+  if (!v("n")) return again("Ad, soyadı yazın");
   busy(true);
   try {
-    const uid = await createAccount(v("e"), v("p"), v("n"));
-    await FS.fs.setDoc(ydoc("_users"), { items: { [uid]: { email: v("e"), name: v("n"), rests: checked(f) } } }, { merge: true });
-    busy(false); renderAdmin(); shareLogin(v("n"), v("e"), v("p"));
-  } catch (e) { busy(false); toast(e.code === "auth/email-already-in-use" ? "Bu e-poçtla hesab artıq var: o, saytda “Qeydiyyat” ilə yox, “Daxil ol” ilə girsin; giriş istəyi burada görünəcək." : authMsg(e)); }
+    if (!uid) {
+      const un = normUser(v("u"));
+      if (!validUser(un)) { busy(false); return again(UNAME_RULE); }
+      if (await unameTaken(un)) { busy(false); return again("“" + un + "” adı artıq var"); }
+      if (v("p").length < 6) { busy(false); return again("Parol ən azı 6 simvol olmalıdır"); }
+      const email = un + "@" + U_DOMAIN, nid = await createAccount(email, v("p"), v("n"));
+      await FS.fs.setDoc(ydoc("_users"), { items: { [nid]: { email, name: v("n"), rests: folders, username: un, role } } }, { merge: true });
+      if (role === "admin") await FS.fs.updateDoc(ydoc("_cfg"), { admins: FS.fs.arrayUnion(nid) });
+      const rec = { e: email, n: v("n"), r: loginLabel(role, folders, rests) }; await putLogin(un, rec); (FS.cfg.logins = FS.cfg.logins || {})[un] = rec;
+      busy(false); renderAdmin(); shareLogin(v("n"), un, v("p"));
+      return;
+    }
+    await FS.fs.setDoc(ydoc("_users"), { items: { [uid]: { name: v("n"), rests: folders, role } } }, { merge: true });
+    if (!self && role === "admin" && !isAd) await FS.fs.updateDoc(ydoc("_cfg"), { admins: FS.fs.arrayUnion(uid) });
+    if (!self && role !== "admin" && isAd) await FS.fs.updateDoc(ydoc("_cfg"), { admins: FS.fs.arrayRemove(uid) });
+    if (u.username) await putLogin(u.username, { e: u.email, n: v("n"), r: loginLabel(role, folders, rests) });
+    busy(false); toast("Yadda saxlanıldı"); renderAdmin();
+  } catch (e) { busy(false); console.warn(e); toast(e.code === "auth/email-already-in-use" ? "Bu istifadəçi adı ilə hesab artıq var: başqa ad seçin" : authMsg(e)); }
 }
-function shareLogin(name, email, pass) {
+// Firebase does not let one person set another's password from the browser, so a new account is made under the
+// same username (folders and role move over, the old account loses access). An old account gets its username this way.
+async function newPassword(uid, u, isAd) {
+  const who = u.name || u.username || "istifadəçi";
+  const self = uid === ACCT.uid;
+  const f = await admDialog("Yeni parol: " + who, `<div class="adm-f"><p class="m" style="margin:0">${self ? "Öz hesabınız: dəyişəndən sonra yeni parolla avtomatik daxil olursunuz. " : ""}${u.username ? `İstifadəçi adı (@${esc2(u.username)}), qovluqları və rolu eyni qalır, köhnə parol işləməyəcək.` : "Bu köhnə hesabdır: ona istifadəçi adı və yeni parol verin. Qovluqları və rolu eyni qalır, köhnə giriş işləməyəcək."}</p>${u.username ? "" : `<label><span>İstifadəçi adı</span><input name="u" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="məs.: aysel.m"></label>`}<label><span>Yeni parol (ən azı 6 simvol)</span><input name="p" value="${genPass()}" autocomplete="off"></label></div>`, "Parolu yenilə");
+  if (!f) return; const pass = f.querySelector('[name="p"]').value.trim();
+  if (pass.length < 6) { toast("Parol ən azı 6 simvol olmalıdır"); return; }
+  let un = u.username;
+  if (!un) {
+    un = normUser(f.querySelector('[name="u"]').value);
+    if (!validUser(un)) { toast(UNAME_RULE); return; }
+    if (await unameTaken(un)) { toast("“" + un + "” adı artıq var"); return; }
+  }
+  busy(true);
+  try {
+    const email = un + (u.username ? "+" + Date.now().toString(36) : "") + "@" + U_DOMAIN, nid = await createAccount(email, pass, u.name || un);
+    await FS.fs.setDoc(ydoc("_users"), { items: { [nid]: Object.assign({}, u, { email, username: un, role: isAd ? "admin" : "restaurant" }), [uid]: FS.fs.deleteField() } }, { merge: true });
+    if (isAd) await FS.fs.updateDoc(ydoc("_cfg"), { admins: FS.fs.arrayUnion(nid) });
+    const rests = await getMap("_rests");
+    const rec = { e: email, n: u.name || "", r: loginLabel(isAd ? "admin" : "restaurant", u.rests || [], rests) }; await putLogin(un, rec); (FS.cfg.logins = FS.cfg.logins || {})[un] = rec;
+    if (isAd) await FS.fs.updateDoc(ydoc("_cfg"), { admins: FS.fs.arrayRemove(uid) }); // last: until here the old account is still admin
+    if (self) { await FS.au.signInWithEmailAndPassword(FS.A, email, pass); try { localStorage.setItem(KNOWN_LS, JSON.stringify(known().filter(x => x.u !== u.email && x.e !== u.email))); } catch (x) {} remember(un, u.name, email); saveAcct({ on: true, uid: nid }); alert("Hazırdır. Bundan sonra girişiniz: " + un + " + yeni parol."); location.reload(); return; }
+    busy(false); renderAdmin(); shareLogin(u.name || un, un, pass, true);
+  } catch (e) { busy(false); console.warn(e); toast(e.code === "auth/email-already-in-use" ? "Bu istifadəçi adı ilə hesab artıq var: başqa ad seçin" : authMsg(e)); }
+}
+function shareLogin(name, uname, pass, reset) {
   const url = location.origin + location.pathname;
-  const txt = `Salam, ${name}! Avadanlıq yoxlaması saytına giriş:\n${url}\nE-poçt: ${email}\nParol: ${pass}\nParolu dəyişmək üçün giriş səhifəsində “Parolu unutmusunuz?” basın.`;
-  admDialog("Giriş məlumatını göndərin", `<p class="m">Hesab yaradıldı. Bu mətni işçiyə göndərin:</p><textarea readonly>${esc2(txt)}</textarea><div class="adm-row"><button class="tool" type="button" id="admCp">📋 Kopyala</button><a class="tool" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">WhatsApp</a></div>`, "").then(() => {});
+  const txt = `Salam, ${name}! Avadanlıq yoxlaması saytına giriş${reset ? " (yeni parol)" : ""}:\n${url}\nİstifadəçi adı: ${uname}\nParol: ${pass}`;
+  admDialog(reset ? "Yeni parol hazırdır" : "Giriş məlumatını göndərin", `<p class="m">${reset ? "Parol yeniləndi." : "Hesab yaradıldı."} Bu mətni işçiyə göndərin:</p><textarea readonly>${esc2(txt)}</textarea><div class="adm-row"><button class="tool" type="button" id="admCp">📋 Kopyala</button><a class="tool" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">WhatsApp</a></div>`, "").then(() => {});
   setTimeout(() => { const b = document.getElementById("admCp"); if (b) b.onclick = async () => { try { await navigator.clipboard.writeText(txt); toast("Kopyalandı"); } catch (e) { toast("Mətni seçib kopyalayın"); } }; }, 50);
 }
 function busy(on) { document.body.style.cursor = on ? "progress" : ""; if (on) toast("Gözləyin…"); }
@@ -447,8 +497,9 @@ function renderHelp() {
     <li><b>PDF (Packing List):</b> “📄 PDF-dən yüklə”: kod, ad, say və packing list nömrəsi oxunur, cədvəldə yoxlayıb “✅ Qovluğa əlavə et” basın. Skan olunmuş PDF üçün Excel istifadə edin.</li>
     <li><b>Qovluqlar:</b> hər restoran açılışı ayrıca qovluqdur (“+ Yeni qovluq”). Eyni kodlu mal müxtəlif qovluqlarda ayrı qalır; qovluq içində packing list nömrəsi ilə ayrılır.</li>
     <li><b>Adlar və şəkillər:</b> “📋 Mallar və şəkillər”: Azərbaycanca adı düzəldin, 📷 ilə şəkil əlavə edin (telefonla çəkmək olar).</li>
-    <li><b>İşçilər:</b> “👥 İstifadəçilər → + Yeni istifadəçi”. Ad, e-poçt, restoranları seçin. Çıxan mətni (e-poçt və parol) işçiyə WhatsApp ilə göndərin. İşçi özü “Qeydiyyat” edibsə, burada “Giriş istəyir” kimi görünür: təsdiqləyin.</li>
-    <li><b>İşdən çıxan işçi:</b> “🚫 Girişi bağla”. Onun yazdığı qeydlər qalır.</li>
+    <li><b>İşçilər:</b> “👥 İstifadəçilər → + Yeni istifadəçi”. İstifadəçi adı, ad, parol, rol (Admin və ya Restoran) və qovluqları seçin. Çıxan mətni (istifadəçi adı və parol) işçiyə WhatsApp ilə göndərin. Girişdə siyahıdan özünü seçib parolu yazır.</li>
+    <li><b>👁 Hesaba keç:</b> işçinin yanında basın: saytı onun gördüyü kimi görürsünüz (yalnız onun qovluqları), parol lazım deyil. Yuxarıdakı “Adminə qayıt” ilə qayıdırsınız.</li>
+    <li><b>İşdən çıxan işçi:</b> “🗑 Sil”. Sayta girə bilmir, yazdığı qeydlər qalır.</li>
     <li><b>Qovluqlar arasında keçid:</b> yuxarı paneldə qovluğun adına basın (📁).</li>
-    <li><b>Parolu unudan:</b> giriş səhifəsində “Parolu unutmusunuz?” basır, e-poçtuna keçid gəlir.</li></ol></div>`;
+    <li><b>Parolu unudan:</b> “🔑 Parol” basın və yeni parol verin (istifadəçi adı və qovluqlar eyni qalır). Köhnə hesablara da burada istifadəçi adı verilir.</li></ol></div>`;
 }

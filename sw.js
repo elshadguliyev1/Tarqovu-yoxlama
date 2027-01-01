@@ -1,7 +1,7 @@
 // Offline support. The page and the app code are fetched network-first, bypassing the browser's HTTP cache
 // (GitHub Pages lets it keep a page for 10 minutes), so a new version arrives at once; libraries are cache-first
 // (pdf.js for the admin PDF import is cached on first use, not preloaded). A new cache name per release replaces everything.
-const CACHE = "tarqovu-v19";
+const CACHE = "tarqovu-v20";
 const SDK = /^https:\/\/www\.gstatic\.com\/firebasejs\/10\.14\.1\//;
 const LIBS = /^(zxing|jspdf|html2canvas|exceljs|pdf|pdf\.worker)\.min\.js$/;
 const PRE = ["./", "sections.js", "groups.js", "acct.js", "admin.js", "zxing.min.js", "jspdf.min.js", "html2canvas.min.js", "exceljs.min.js"];

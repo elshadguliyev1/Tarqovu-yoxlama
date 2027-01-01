@@ -208,6 +208,23 @@ body[data-lock="1"] > *:not(#lock):not(.toast):not(dialog) { display: none !impo
 .adm-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
 .adm-chip { font-size: 12px; border-radius: 99px; padding: 2px 9px; background: var(--surface-2) }
 .adm-chip.ad { background: var(--accent-soft) }
+.adm-chip.warn { background: var(--warn-soft); color: var(--warn) }
+.u-top { margin-bottom: 12px } .u-top .m { flex: 1 1 240px; color: var(--muted); font-size: 12.5px }
+.ulist { display: grid; gap: 8px }
+.urow { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px }
+.urow .ava { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); color: var(--fg); font: 700 14px var(--f-display); letter-spacing: .02em }
+.urow .ava.adm { background: var(--accent); color: var(--accent-ink) }
+.urow .nm { min-width: 0; display: grid; gap: 2px } .urow .nm b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.urow .nm small { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.uchips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px }
+.uact { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end }
+.uact .tool { min-height: 36px; padding: 6px 10px }
+@media (max-width: 640px) { .urow { grid-template-columns: 40px minmax(0, 1fr) } .uact { grid-column: 1 / -1; justify-content: flex-start } .uact .tool span { display: none } .uact .tool { min-width: 44px } }
+.as-bar { display: flex; align-items: center; gap: 10px; background: var(--accent); color: #fff; padding: 7px max(14px, env(safe-area-inset-left, 0px)); font-size: 13.5px; box-shadow: 0 6px 16px -10px rgba(0,0,0,.6) }
+.as-bar .as-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.as-bar button { flex: none; border: 0; border-radius: 9px; background: #fff; color: var(--accent-2); font: 700 13px var(--f-body); padding: 0 12px; min-height: 32px; cursor: pointer }
+.lock-c select { border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 9px; padding: 10px; font: 15px var(--f-body); min-width: 0; width: 100% }
+.lock-c label input + input, .lock-c select + input { margin-top: 6px }
 .adm-f { display: grid; gap: 10px }
 .adm-map { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 8px }
 .adm-tw { overflow: auto; border: 1px solid var(--line); border-radius: 10px; max-height: 60vh }
@@ -367,6 +384,9 @@ body[data-view="tehvil"] #tehvilView, body[data-view="sifaris"] #orderView, body
   .wrap { padding-left: max(10px, env(safe-area-inset-left, 0px)); padding-right: max(10px, env(safe-area-inset-right, 0px)) }
   .appbar { position: relative; top: 0 }
   :root { --abh: 0px !important; --bnh: 62px }
+  body:has(#asBar) { --abh: 46px !important }
+  .as-bar { position: fixed; left: 0; right: 0; top: 0; z-index: 30; min-height: 46px; padding-top: max(7px, env(safe-area-inset-top, 0px)) }
+  body:has(#asBar) .appbar { margin-top: 46px }
   .ab-row { min-height: 50px; gap: 6px }
   .appbar .saveinfo { font-size: 0; gap: 0; padding: 8px } .appbar .saveinfo::before { width: 10px; height: 10px }
   .mainnav { position: fixed; z-index: 9; left: 0; right: 0; bottom: 0; margin: 0; border-radius: 0; padding: 4px max(6px, env(safe-area-inset-left, 0px)) calc(4px + env(safe-area-inset-bottom, 0px)); background: color-mix(in srgb, var(--surface) 96%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px -14px rgba(28,40,65,.4); gap: 2px }
