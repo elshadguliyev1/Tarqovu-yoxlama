@@ -151,17 +151,14 @@ function tRow(it) {
   const r = T.data[it.k] || {}, st = tStatus(it), rec = received(it), n = r.n ?? null;
   const el = document.createElement("article"); el.className = "item"; el.dataset.k = it.k; el.dataset.s = st === "none" ? "" : st; el.dataset.code = it.part || "";
   el.innerHTML = `<div class="thumb ${IMG[it.k] ? "" : "none"}">${IMG[it.k] ? `<img src="${IMG[it.k]}" alt="" loading="lazy">` : "Şəkil yoxdur"}</div>
-    <div class="info"><p class="az"></p><p class="en"></p><div class="ids"><span>${docLabel(it, "word")} · sətir <b>${it.line}</b></span><span>Kod <b>${esc2(it.part)}</b></span><span>Qəbulda: <b>${num(rec)} / ${num(it.qty)}</b></span>${r.at ? `<span class="who">👤 ${esc2(r.by || "")} · ${fmtAt(r.at)}</span>` : ""}</div></div>
+    <div class="info"><div class="nm"><p class="az"></p></div><div class="ids"><span>${docLabel(it, "word")} · sətir <b>${it.line}</b></span><span>Kod <b>${esc2(it.part)}</b></span><span>Qəbulda: <b>${num(rec)} / ${num(it.qty)}</b></span>${r.at ? `<span class="who">👤 ${esc2(r.by || "")} · ${fmtAt(r.at)}</span>` : ""}</div></div>
     <div class="right"><span class="tstat" style="color:${st === "none" ? "var(--muted)" : T_ST[st][1]}">${T_ST[st][0]}${st === "miss" ? ` (${num(rec - n)} çatışmır)` : ""}</span>
       <div class="tright"><span class="step"><button data-a="minus" type="button" aria-label="Bir az" ${!n ? "disabled" : ""}>−</button><input type="number" inputmode="numeric" min="0" step="1" data-a="n" aria-label="Sayılan" placeholder="0" value="${n ?? ""}"><button data-a="plus" type="button" aria-label="Bir çox">+</button></span><span class="tof">/ ${num(rec)}</span>
       <div class="st"><button type="button" data-a="full" aria-pressed="${st === "ok"}">✓ Tam</button><button type="button" data-a="dmg" data-v="dmg" aria-pressed="${st === "dmg"}">Zədəli</button></div></div></div>
     <div class="extra"></div>`;
-  el.querySelector(".az").textContent = it.az; el.querySelector(".en").textContent = it.en;
+  const gm = GRP_OF[it.k]; el.querySelector(".az").textContent = (tview.mode === "grp" && gm && isMain(gm.m) ? "⭐ " : "") + it.az;
+  el.querySelector(".nm").append(infoBtn(it, id => { tview = Object.assign(tview, { mode: "grp", st: "all", sec: "all", q: "" }); renderTehvil(); const h = $("tgrp-" + id); if (h) { h.scrollIntoView({ block: "start" }); h.classList.add("flash"); setTimeout(() => h.classList.remove("flash"), 1800); } }));
   if (IMG[it.k]) el.querySelector(".thumb").onclick = () => openImg(it);
-  const gm = GRP_OF[it.k]; if (gm) { const b = document.createElement("button"); b.type = "button"; b.className = "grp" + (isMain(gm.m) ? " main" : "");
-    b.textContent = tview.mode === "grp" ? (isMain(gm.m) ? "⭐ " : "") + gm.m.role : (isMain(gm.m) ? "⭐ Əsas avadanlıq: " : "🔗 Aid olduğu: ") + gm.g.t;
-    b.onclick = () => { tview = Object.assign(tview, { mode: "grp", st: "all", sec: "all", q: "" }); renderTehvil(); const h = $("tgrp-" + gm.g.id); if (h) { h.scrollIntoView({ block: "start" }); h.classList.add("flash"); setTimeout(() => h.classList.remove("flash"), 1800); } };
-    el.querySelector(".ids").append(b); }
   let gone = false; // replacing the row blurs its fields, which can fire another change: draw once
   const redraw = () => { if (gone || !el.isConnected) return; gone = true; el.replaceWith(tRow(it)); };
   el.querySelector('[data-a="minus"]').onclick = () => { tSet(it, { n: Math.max(0, (n || 0) - 1) }); redraw(); renderTehvilStats(); };
@@ -302,10 +299,10 @@ function oCard(p) {
   const r = O.data[p.key] || {}, lines = r.lines || [], q = lineQty(r), S = SUPPLIERS[p.sup];
   const el = document.createElement("article"); el.className = "ocard" + (q ? " in" : ""); el.dataset.code = p.code || "";
   el.innerHTML = `<div class="oimg">${p.img ? `<img src="${p.img}" alt="" loading="lazy">` : "<span>Şəkil yoxdur</span>"}</div>
-    <div class="obody"><div class="ot"></div>${p.sub ? '<div class="osub"></div>' : ""}<div class="ometa"><span>${esc2(p.code)}</span><b>${p.price != null ? S.cur(p.price) : ""}</b></div>
+    <div class="obody"><div class="nm"><div class="ot"></div></div><div class="ometa"><span>${esc2(p.code)}</span><b>${p.price != null ? S.cur(p.price) : ""}</b></div>
     <div class="olines"></div>
     <div class="oacts"><button class="tool" type="button" data-a="add">${lines.length ? "+ Rəng" : "+ Sifarişə əlavə et"}</button>${q ? `<span class="oq">Cəmi: <b>${q}</b> ədəd · ${S.cur((p.price || 0) * q)}</span>` : ""}</div></div>`;
-  el.querySelector(".ot").textContent = p.t; if (p.sub) el.querySelector(".osub").textContent = p.sub;
+  el.querySelector(".ot").textContent = p.t; const src = DATA.find(d => "fr:" + d.k === p.key); if (src) el.querySelector(".nm").append(infoBtn(src));
   const save = nl => { askName(); O.patch(p.key, { lines: nl.filter(l => l.c || l.q), by: me || null, at: Date.now() }); };
   const cur = () => ((O.data[p.key] || {}).lines || []).map(l => Object.assign({}, l)); // the stored lines, not the copy from render time
   let gone = false; // replacing the card blurs its fields, which can fire another change: draw once

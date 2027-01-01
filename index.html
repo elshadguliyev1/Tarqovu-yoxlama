@@ -115,9 +115,6 @@ main { padding-block: 10px 40px }
 .thumb.none { background: var(--surface-2); color: var(--muted); font-size: 10px; text-align: center; cursor: default; line-height: 1.15 }
 .info { min-width: 0 }
 .az { font: 650 14.5px/1.3 var(--f-body); margin: 0 }
-.en { color: var(--muted); font-size: 12.5px; margin: 1px 0 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.spec { font-size: 12px; color: var(--muted); margin: 0 0 4px; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer }
-.spec.open { -webkit-line-clamp: unset; display: block }
 .ids { display: flex; flex-wrap: wrap; gap: 3px 10px; font: 12px var(--f-body); color: var(--muted); min-width: 0 }
 .ids b { color: var(--fg); font: 600 11.5px var(--f-mono) }
 .ids > * { min-width: 0; max-width: 100% }
@@ -146,6 +143,22 @@ main { padding-block: 10px 40px }
 .empty { text-align: center; color: var(--muted); padding: 40px 0 }
 dialog { border: 0; border-radius: 16px; padding: 0; max-width: min(94vw, 640px); background: var(--surface); color: var(--fg); box-shadow: 0 20px 60px rgba(0,0,0,.35) }
 dialog::backdrop { background: rgba(14,20,32,.55) }
+.nm { display: flex; align-items: flex-start; gap: 6px; min-width: 0 } .nm > :first-child { min-width: 0; overflow-wrap: anywhere }
+.ibtn { flex: none; position: relative; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--accent-2); background: var(--surface); color: var(--accent-2); font: 700 italic 13px/1 Georgia, serif; padding: 0; cursor: pointer }
+.ibtn::after { content: ""; position: absolute; inset: -9px }
+#infoDlg[open] { display: flex; flex-direction: column; position: fixed; inset: auto 0 0 0; margin: 0 auto; width: 100%; max-width: 100%; max-height: 82dvh; overflow: hidden; border-radius: 18px 18px 0 0; text-align: left }
+.ihead { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; padding: 14px 16px 10px; border-bottom: 1px solid var(--line) }
+.ihead h3 { margin: 0; font: 700 16px/1.3 var(--f-display) } .ihead p { margin: 2px 0 0; font-size: 13px; color: var(--muted) }
+#infoBody { overflow-y: auto; overscroll-behavior: contain; padding: 12px 16px calc(18px + env(safe-area-inset-bottom, 0px)); font-size: 14px; line-height: 1.45; overflow-wrap: anywhere }
+#infoBody .ipic { display: block; width: 100%; height: 190px; object-fit: contain; background: #fff; border-radius: 10px; border: 1px solid var(--line) }
+#infoBody h4 { margin: 12px 0 2px; font: 700 13.5px/1.35 var(--f-display) } #infoBody p { margin: 0 0 4px }
+#infoBody .irole { font-size: 12.5px; color: var(--muted) }
+#infoBody dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 14px; margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px }
+#infoBody dt { color: var(--muted) } #infoBody dd { margin: 0; font-family: var(--f-mono); font-size: 12.5px }
+@media (min-width: 700px) {
+  #infoDlg[open] { right: auto; bottom: auto; margin: 0; width: 400px; max-height: min(70vh, 560px); border-radius: 14px; border: 1px solid var(--line-2) }
+  #infoDlg::backdrop { background: rgba(14,20,32,.12) }
+}
 dialog .big { background: #fff; display: grid; place-items: center; padding: 16px; min-height: 220px }
 dialog .big img { max-height: 60vh; object-fit: contain }
 dialog .cap { padding: 12px 16px; display: flex; justify-content: space-between; gap: 12px; align-items: start }
@@ -154,10 +167,6 @@ dialog .cap p { margin: 0 }
 .ids .who { color: var(--fg) }
 .ids .tir { color: var(--accent-2); font-weight: 600 }
 .ids .inv b { color: var(--fg) }
-.ids .grp { border: 0; background: var(--surface-2); color: var(--fg); border-radius: 6px; padding: 2px 7px; font: inherit; cursor: pointer; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.ids .grp.main { background: var(--accent-soft); color: var(--fg); font-weight: 600 }
-.ids .gnote { flex: 1 1 100%; color: var(--muted); font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer }
-.ids .gnote.open { white-space: normal }
 .grp-h { margin: 12px 0 6px; padding: 9px 12px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); border-left: 5px solid var(--line-2) }
 .grp-h[data-c="full"] { border-left-color: var(--ok) } .grp-h[data-c="part"] { border-left-color: var(--warn) } .grp-h[data-c="bad"] { border-left-color: var(--bad) }
 .grp-h h3 { font: 700 14.5px/1.3 var(--f-display); margin: 0; display: flex; align-items: center }
@@ -455,6 +464,9 @@ body.kb .bar .stats, body.kb .sbar .stats, body.kb .bar .more, body.kb .sbar .mo
 <div class="kbstrip" id="kbStrip" hidden><div><b id="kbName"></b><small id="kbCode"></small></div><button type="button" id="kbDone">✓ Bitdi</button></div>
 
 <dialog id="dlg"><div class="big"><img id="dlgImg" alt=""></div><div class="cap"><div><p id="dlgAz" style="font-weight:600"></p><p id="dlgEn" style="color:var(--muted);font-size:13px"></p></div><div style="display:flex;gap:6px"><button class="tool" id="dlgDel" type="button" hidden>Sil</button><button class="tool" id="dlgClose" type="button">Bağla</button></div></div></dialog>
+<dialog id="infoDlg" aria-labelledby="infoAz" aria-describedby="infoEn">
+  <div class="ihead"><div><h3 id="infoAz"></h3><p id="infoEn" lang="en"></p></div><button class="tool" id="infoClose" type="button" aria-label="Bağla" autofocus>✕</button></div>
+  <div id="infoBody" tabindex="0"></div></dialog>
 <dialog id="scanDlg" aria-label="Barkod skaneri">
   <div class="scan-cam" id="scanCam"><video id="scanVid" playsinline muted></video><div class="aim"></div><input type="range" id="scanZoom" class="zoom" hidden aria-label="Yaxınlaşdır"><div class="msg" id="scanMsg">Kamera açılır…</div></div>
   <div class="scan-body">
@@ -596,14 +608,10 @@ function itemEl(it, inGroup) {
   if (IMG[it.k]) { const im = document.createElement("img"); im.src = IMG[it.k]; im.alt = it.en; im.loading = "lazy"; th.append(im); th.onclick = () => openImg(it); th.tabIndex = 0; th.onkeydown = e => { if (e.key === "Enter") openImg(it); }; }
   else { th.classList.add("none"); th.textContent = isFee(it) ? "Ödəniş" : "Şəkil yoxdur"; }
   const info = document.createElement("div"); info.className = "info";
-  info.innerHTML = '<p class="az"></p><p class="en"></p><p class="spec"></p><div class="ids"></div>';
-  info.querySelector(".az").textContent = it.az; if (it.en && it.en !== it.az) info.querySelector(".en").textContent = it.en; else info.querySelector(".en").remove();
-  const sp = info.querySelector(".spec"); if (it.spec) { sp.textContent = it.spec; sp.title = "Toxunun: tam mətn"; sp.onclick = () => sp.classList.toggle("open"); } else sp.remove();
+  info.innerHTML = '<div class="nm"><p class="az"></p></div><div class="ids"></div>';
+  info.querySelector(".az").textContent = (inGroup && GRP_OF[it.k] && isMain(GRP_OF[it.k].m) ? "⭐ " : "") + it.az; info.querySelector(".nm").append(infoBtn(it));
   const ids = info.querySelector(".ids");
-  [["Sətir", it.line], ["Kod", it.part], ["Səh.", it.page]].filter(x => x[1] !== "" && x[1] != null).forEach(([a,b]) => { const x = document.createElement("span"); x.append(a + " "); const bb = document.createElement("b"); bb.textContent = b; x.append(bb); ids.append(x); });
-  const iv = INV[it.k]; if (iv && (iv.code || LEGACY)) { const x = document.createElement("span"); x.className = "inv"; x.innerHTML = "Qaimə <b></b> · Sistem kodu <b></b>"; x.children[0].textContent = iv.inv.replace(/(-0)+$/, "") || "—"; x.children[1].textContent = iv.code || "—"; ids.append(x); }
-  else if (!isFee(it) && LEGACY) { const x = document.createElement("span"); x.textContent = "Qaimədə yoxdur"; ids.append(x); }
-  grpChips(it, ids, inGroup);
+  [["Sətir", it.line], ["Kod", it.part]].filter(x => x[1] !== "" && x[1] != null).forEach(([a,b]) => { const x = document.createElement("span"); x.append(a + " "); const bb = document.createElement("b"); bb.textContent = b; x.append(bb); ids.append(x); });
   if (it.tir) { const t = document.createElement("span"); t.className = "tir"; t.textContent = "🚚 " + it.tir + "-cü tır · PKG " + it.pkg; ids.append(t); }
   else if (it.pkg) { const t = document.createElement("span"); t.className = "tir"; t.textContent = "📦 PKG " + it.pkg; ids.append(t); }
   const stw = state[it.k] || {}; if (stw.at && (stw.s || stw.n || (stw.ph || []).length)) { const w = document.createElement("span"); w.className = "who"; w.textContent = "👤 " + (stw.by || "naməlum") + " · " + fmtAt(stw.at); ids.append(w); }
@@ -636,14 +644,45 @@ function itemEl(it, inGroup) {
   return el;
 }
 
-function grpChips(it, ids, inGroup) {
-  const gm = GRP_OF[it.k]; if (!gm) return;
-  const b = document.createElement("button"); b.type = "button"; b.className = "grp" + (isMain(gm.m) ? " main" : "");
-  b.textContent = inGroup ? (isMain(gm.m) ? "⭐ " : "") + gm.m.role : isMain(gm.m) ? "⭐ Əsas avadanlıq: " + gm.g.t : "🔗 Aid olduğu: " + gm.g.t;
-  b.title = "Avadanlıq qrupunu göstər" + (gm.m.basis && gm.m.basis !== "-" ? " · əsas: " + gm.m.basis : "");
-  b.onclick = () => showGroup(gm.g.id); ids.append(b);
-  if (gm.m.note) { const n = document.createElement("span"); n.className = "gnote"; n.onclick = () => n.classList.toggle("open"); n.textContent = gm.m.note + (inGroup && gm.m.basis && gm.m.basis !== "-" ? " (" + gm.m.basis + ")" : ""); ids.append(n); }
+// ---- (i) next to a row's name: the plain-language explanations live in one sheet (phone) / popover (desktop), not in the row
+const DIM_RE = /\d{2,}(?:[.,]\d+)?\s*[x×*]\s*\d+(?:[.,]\d+)?(?:\s*[x×*]\s*\d+(?:[.,]\d+)?)?(?:\s*(?:mm|cm|m)(?![a-z]))?/i;
+const hasInfo = it => !!(it.spec || GRP_OF[it.k] || (it.en && it.en !== it.az));
+function infoBtn(it, goGroup) {
+  if (!hasInfo(it)) return "";
+  const b = document.createElement("button"); b.type = "button"; b.className = "ibtn"; b.dataset.k = it.k; b.textContent = "i";
+  b.setAttribute("aria-label", "Açıqlama: " + it.az); b.setAttribute("aria-haspopup", "dialog"); b.title = "Açıqlama";
+  b.onclick = e => { e.stopPropagation(); openInfo(it, b, goGroup); };
+  return b;
 }
+function openInfo(it, from, goGroup) {
+  const d = $("infoDlg"), body = $("infoBody"), gm = GRP_OF[it.k], iv = INV[it.k]; body.textContent = "";
+  const add = (tag, cls, text, to = body) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; to.append(x); return x; };
+  $("infoAz").textContent = it.az; $("infoEn").textContent = it.en && it.en !== it.az ? it.en : "";
+  if (IMG[it.k]) { const im = add("img", "ipic"); im.src = IMG[it.k]; im.alt = it.en || it.az; }
+  if (it.spec) { add("h4", "", "Texniki təsvir"); add("p", "", it.spec); }
+  if (gm) {
+    add("h4", "", "Aid olduğu: " + gm.g.t);
+    add("p", "irole", (isMain(gm.m) ? "⭐ " : "") + gm.m.role + (gm.g.where ? " · 📍 " + gm.g.where : ""));
+    if (gm.m.note) add("p", "inote", gm.m.note);
+    if (gm.m.basis && gm.m.basis !== "-") add("p", "irole", "Əsas: " + gm.m.basis);
+    if (!$("scanDlg").open) add("button", "tool", "🔗 Qrupu göstər").onclick = () => { d.close(); (goGroup || (id => { if (section !== "qebul") showSection("qebul"); showGroup(id); }))(gm.g.id); };
+  }
+  const dim = it.dim || ([it.spec, it.en, it.az].join(" | ").match(DIM_RE) || [])[0];
+  const dl = add("dl");
+  [["Ölçü", dim], ["Sənəd", docLabel(it)], ["PL (PKG)", it.pkg], ["Tır", it.tir], ["Sətir", it.line], ["Səhifə", it.page], ["Kod", it.part],
+   ["Qaimə", iv ? iv.inv.replace(/(-0)+$/, "") : LEGACY ? "Qaimədə yoxdur" : ""], ["Sistem kodu", iv && iv.code], ["Barkod", it.bc]]
+    .filter(x => x[1] !== "" && x[1] != null).forEach(([a, b]) => { add("dt", "", a, dl); add("dd", "", b, dl); });
+  d._from = from; d.style.left = d.style.top = "";
+  d.showModal(); body.scrollTop = 0;
+  if (matchMedia("(min-width: 700px)").matches) { // popover beside the button
+    const r = from.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight, vw = document.documentElement.clientWidth;
+    d.style.left = Math.max(8, Math.min(vw - w - 8, r.left - 20)) + "px";
+    d.style.top = Math.max(8, r.bottom + 8 + h <= innerHeight - 8 ? r.bottom + 8 : Math.min(r.top - h - 8, innerHeight - h - 8)) + "px";
+  }
+}
+$("infoClose").onclick = () => $("infoDlg").close();
+$("infoDlg").onclick = e => { if (e.target === $("infoDlg")) $("infoDlg").close(); };
+$("infoDlg").addEventListener("close", () => { const f = $("infoDlg")._from; if (f && !f.isConnected) document.querySelector('.ibtn[data-k="' + f.dataset.k + '"]')?.focus({preventScroll: true}); });
 // completeness of one equipment group for any status function: {n, ok, bad, none, c: full|part|bad|none, txt}
 function grpState(g, stOf) {
   const its = g.m.map(m => DATA.find(d => d.k === m.k)).filter(it => it && !isFee(it));
@@ -968,12 +1007,12 @@ function qtyPanel(o) {
   scan.paused = true; scan.code = o.code; $("scanDlg").classList.add("qp-on");
   const res = $("scanRes"); res.textContent = "";
   const d = document.createElement("div"); d.className = "qp";
-  d.innerHTML = `<div class="qp-h"><img alt=""><div><b></b><small></small></div></div>
+  d.innerHTML = `<div class="qp-h"><img alt=""><div><div class="nm"><b></b></div><small></small></div></div>
     <div class="qp-n"><button type="button" data-d="-1" aria-label="Bir az">−</button><input type="number" inputmode="numeric" pattern="[0-9]*" min="0" step="1" aria-label="Gələn say" enterkeyhint="done"><button type="button" data-d="1" aria-label="Bir çox">+</button></div>
     <div class="qp-of"></div><div class="qp-chips"><button type="button" data-d="1">+1</button><button type="button" data-d="5">+5</button><button type="button" data-d="10">+10</button>${o.max ? '<button type="button" data-all>Hamısı</button>' : ""}</div>
     <div class="qp-go"><button class="tool" type="button" data-a="x">Ləğv</button><button class="tool primary" type="button" data-a="ok">✓ Təsdiq</button></div><div class="scan-row" data-x></div>`;
   const im = d.querySelector("img"); if (IMG[o.it.k]) im.src = IMG[o.it.k]; else im.remove();
-  d.querySelector("b").textContent = o.it.az; d.querySelector("small").textContent = [o.it.part, docLabel(o.it, "abbr"), o.it.line ? "sətir " + o.it.line : ""].filter(Boolean).join(" · ");
+  d.querySelector("b").textContent = o.it.az; d.querySelector(".nm").append(infoBtn(o.it)); d.querySelector("small").textContent = [o.it.part, docLabel(o.it, "abbr"), o.it.line ? "sətir " + o.it.line : ""].filter(Boolean).join(" · ");
   d.querySelector(".qp-of").textContent = o.of + (o.note ? " · " + o.note : "");
   const inp = d.querySelector("input"); inp.value = o.start; if (o.max) inp.max = o.max;
   const clamp = v => { v = Math.max(0, Math.round(Number(v) || 0)); return o.max ? Math.min(o.max, v) : v; };
